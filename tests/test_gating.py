@@ -1,24 +1,23 @@
-from ecosort.config import Config
+# -*- coding: utf-8 -*-
+"""Unit tests for EcoSort 3-tier confidence gating policy."""
+from ecosort.inference import decide
 
-def test_confidence_gating_logic():
-    # 1. Confident case: Top1 >= 75% and Margin >= 20%
-    probs_confident = [0.05, 0.05, 0.85, 0.02, 0.01, 0.02]
-    top1 = max(probs_confident) * 100
-    sorted_p = sorted(probs_confident, reverse=True)
-    margin = (sorted_p[0] - sorted_p[1]) * 100
-    assert top1 >= Config.CONF_HIGH
-    assert margin >= Config.MARGIN_MIN
 
-    # 2. Uncertain case: Top1 is around 55% or close competitor
-    probs_uncertain = [0.45, 0.40, 0.05, 0.05, 0.03, 0.02]
-    top1 = max(probs_uncertain) * 100
-    sorted_p = sorted(probs_uncertain, reverse=True)
-    margin = (sorted_p[0] - sorted_p[1]) * 100
-    is_confident = (top1 >= Config.CONF_HIGH and margin >= Config.MARGIN_MIN)
-    assert not is_confident
-    assert top1 >= Config.CONF_LOW  # Still uncertain, not rejected
+def test_decide_confident_high():
+    assert decide(top1=88.5, margin=45.0, quality_warnings=[]) == "confident"
 
-    # 3. Rejected case: High entropy or Top1 < 45%
-    probs_rejected = [0.20, 0.18, 0.16, 0.16, 0.15, 0.15]
-    top1 = max(probs_rejected) * 100
-    assert top1 < Config.CONF_LOW
+
+def test_decide_confident_mid_with_margin():
+    assert decide(top1=65.0, margin=18.0, quality_warnings=[]) == "confident"
+
+
+def test_decide_uncertain_close_runner_up():
+    assert decide(top1=58.0, margin=8.0, quality_warnings=[]) == "uncertain"
+
+
+def test_decide_rejected_below_low_threshold():
+    assert decide(top1=39.0, margin=25.0, quality_warnings=[]) == "rejected"
+
+
+def test_decide_rejected_on_flat_image_warning():
+    assert decide(top1=95.0, margin=80.0, quality_warnings=["image_empty_or_flat"]) == "rejected"

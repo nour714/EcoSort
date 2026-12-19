@@ -11,11 +11,19 @@
     },
     {
       "source": "/predict",
-      "destination": "/api"
+      "destination": "/api?route=predict"
     },
     {
       "source": "/health",
-      "destination": "/api"
+      "destination": "/api?route=health"
+    },
+    {
+      "source": "/api/cv-features",
+      "destination": "/api?route=cv-features"
+    },
+    {
+      "source": "/api/benchmarks",
+      "destination": "/api?route=benchmarks"
     }
   ],
   "headers": [

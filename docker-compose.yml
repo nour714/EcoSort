@@ -8,9 +8,11 @@ services:
     environment:
       - PORT=5000
       - HOST=0.0.0.0
+      - MODEL_PATH=models/ecosort_vgg16.keras
+      - PREPROCESS_MODE=vgg16_caffe
       - CONF_HIGH=75.0
       - CONF_LOW=45.0
       - MARGIN_MIN=20.0
       - TTA_ENABLED=False
     volumes:
-      - ./models/model.keras:/app/models/model.keras:ro
+      - ./models:/app/models:ro

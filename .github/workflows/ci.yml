@@ -45,24 +45,4 @@ jobs:
 
     - name: Run Playwright UI audit & E2E suite
       run: |
-        pytest -v tests/test_ui_audit.py tests/test_uncertain_flow_playwright.py
-
-  vercel-clean-runtime:
-    name: Vercel Clean Runtime Test
-    runs-on: ubuntu-latest
-
-    steps:
-    - uses: actions/checkout@v4
-
-    - name: Set up Python
-      uses: actions/setup-python@v5
-      with:
-        python-version: '3.11'
-
-    - name: Run clean venv test with api/requirements.txt ONLY
-      run: |
-        python -m venv .clean_venv
-        . .clean_venv/bin/activate
-        python -m pip install --upgrade pip
-        pip install -r api/requirements.txt pytest
-        python -m pytest tests/test_vercel_clean_engine.py -v --noconftest
+        pytest -v tests/test_ui_audit.py

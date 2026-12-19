@@ -4,7 +4,6 @@
 EcoSort - Single Source of Truth Synchronization & Drift Detection Script
 Maintains single sources:
 - index.html (root) is the single source for the SPA frontend; synced to templates/index.html
-- models/model.tflite is the single source for the neural network model
 - ecosort/ is the single source for core backend logic
 """
 import sys
@@ -52,15 +51,7 @@ def check_no_drift() -> bool:
             print("Drift detected: index.html != templates/index.html")
             all_ok = False
 
-    # 2. Check if deprecated api/model.tflite exists and drifted
-    api_model = ROOT_DIR / "api" / "model.tflite"
-    root_model = ROOT_DIR / "models" / "model.tflite"
-    if api_model.exists():
-        if sha256_file(api_model) != sha256_file(root_model):
-            print("Drift detected: api/model.tflite != models/model.tflite")
-            all_ok = False
-
-    # 3. Check if deprecated api/ecosort exists and drifted
+    # 2. Check if deprecated api/ecosort exists and drifted
     api_ecosort = ROOT_DIR / "api" / "ecosort"
     root_ecosort = ROOT_DIR / "ecosort"
     if api_ecosort.exists():

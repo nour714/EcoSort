@@ -22,11 +22,7 @@ function loadEnvironment() {
             },
             querySelectorAll: () => []
         },
-        console: console,
-        FormData: class {
-            constructor() { this.entries = []; }
-            append(k, v) { this.entries.push([k, v]); }
-        }
+        console: console
     };
     sandbox.window = sandbox;
     sandbox.getCapturedSortedBinsHtml = () => capturedSortedBinsHtml;
@@ -37,39 +33,11 @@ function loadEnvironment() {
     const wasteDbCode = fs.readFileSync(path.join(__dirname, '../static/js/data/waste-database.js'), 'utf8');
     vm.runInNewContext(wasteDbCode, sandbox);
 
-    const visionModCode = fs.readFileSync(path.join(__dirname, '../static/js/modules/vision-module.js'), 'utf8');
-    vm.runInNewContext(visionModCode, sandbox);
-
     const evalUiCode = fs.readFileSync(path.join(__dirname, '../static/js/modules/evaluation-ui.js'), 'utf8');
     vm.runInNewContext(evalUiCode, sandbox);
 
     return sandbox;
 }
-
-test('P2-2: VisionModule does not fabricate 18.5ms latency when backend returns null', async () => {
-    const sandbox = loadEnvironment();
-    const { VisionModule } = sandbox;
-    const vmInstance = new VisionModule();
-
-    // Mock fetch returning backend response with inference_time_ms = null
-    sandbox.fetch = async () => ({
-        ok: true,
-        status: 200,
-        json: async () => ({
-            status: 'success',
-            class_name: 'paper',
-            material: 'Paper',
-            confidence: 95,
-            inference_time_ms: null,
-            top_k: []
-        })
-    });
-
-    const file = { size: 100, type: 'image/jpeg' };
-    const result = await vmInstance.classifyWithBackend(file);
-
-    assert.equal(result.inferenceTimeMs, null, 'inferenceTimeMs must be null when backend does not provide it');
-});
 
 test('P2-2: EvaluationUI sorted bins HTML contains zero inline onclick handlers', () => {
     const sandbox = loadEnvironment();

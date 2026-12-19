@@ -1,0 +1,7 @@
+Method,Features,Test Accuracy
+Shape Only (5),5,0.3201581027667984
+HOG Only (324),324,0.5968379446640316
+Color Hist Only (48),48,0.6996047430830039
+Combined CV (377),377,0.7035573122529645
+Small CNN (DL Scratch),Auto,0.4679
+VGG16 (DL Transfer),Auto,0.8904

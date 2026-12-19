@@ -27,6 +27,9 @@ class EcoSortApp {
         this.activeAlgorithm = 'dijkstra';                                       // الخوارزمية النشطة
         this.selectedNodeForModal = null;
         this.lastUploadedFile = null;
+        this.lastDetection = null;
+        this.activeCameraStream = null;
+        this.cameraFacingMode = 'environment';
         this.lastActiveElement = null;
 
         // حالات البحث والتصفية للخطوة الأولى
@@ -34,8 +37,6 @@ class EcoSortApp {
         this.searchQuery = '';
 
         // حالة الكاميرا الحية
-        this.activeCameraStream = null;
-        this.cameraFacingMode = 'environment';
 
         // حالة اللغة
         this.currentLang = localStorage.getItem('ecosort_lang') || 'ar';
@@ -48,10 +49,22 @@ class EcoSortApp {
     }
 
     init() {
-        // 1. ربط وحدة الرؤية الحاسوبية (المعتمدة كلياً على الباك اند)
-        this.visionModule = new VisionModule((detection) => {
-            this.handleWasteDetected(detection);
-        });
+        // 1. ربط وحدة الرؤية والتعلم العميق (VGG16)
+        if (typeof window.VisionModule === 'function') {
+            this.visionModule = new window.VisionModule((detection) => {
+                this.handleWasteDetected(detection);
+            });
+        }
+
+        // 1b. ربط مختبر الرؤية الكلاسيكية والتعلم العميق (CV 377 vs VGG16)
+        if (typeof window.CVDLLabModule === 'function') {
+            this.cvdlLab = new window.CVDLLabModule({
+                getActiveFile: () => this.lastUploadedFile,
+                onToast: (title, msg, type) => this.showToast(title, msg, type)
+            });
+        }
+
+        this.renderManualMaterialGrid();
 
         // 2. ربط وحدة التقييم الأكاديمي
         this.evaluationUI = new EvaluationUI({
@@ -74,6 +87,33 @@ class EcoSortApp {
                 (node) => this.openNodeModal(node),
                 () => this.handleRouteArrival()
             );
+        }
+
+        // 3b. ربط واجهة الخوارزمية الجينية (GA Collector Route & Bin Placement)
+        if (typeof window.GAOptimizerUI === 'function') {
+            this.gaUI = new window.GAOptimizerUI({
+                graph: this.graph,
+                getStartNodeId: () => this.currentLocation || 'gate',
+                onPlotTourOnMap: (gaRes) => {
+                    if (!this.graphCanvas || !gaRes || !gaRes.fullCampusPath) return;
+                    this.graphCanvas.setNavigationData({
+                        startNodeId: gaRes.depotId,
+                        wasteType: this.currentWasteType || 'plastic',
+                        path: gaRes.fullCampusPath,
+                        targetNodeId: gaRes.bestOrder[gaRes.bestOrder.length - 1] || gaRes.depotId,
+                        visitedNodes: gaRes.stops || []
+                    });
+                    const mapCard = document.querySelector('.map-card-full');
+                    if (mapCard && typeof mapCard.scrollIntoView === 'function') {
+                        mapCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }
+                    this.graphCanvas.simulateRouteTraversal();
+                },
+                onRestoreStudentRoute: () => {
+                    this.recalculateRoute();
+                },
+                onToast: (title, msg, type) => this.showToast(title, msg, type)
+            });
         }
 
         // 4. بناء عناصر الواجهة والربط
@@ -450,11 +490,10 @@ class EcoSortApp {
         const btnHeroScan = document.getElementById('btn-hero-scan');
         if (btnHeroScan) {
             btnHeroScan.addEventListener('click', () => {
-                const dropzone = document.getElementById('cv-dropzone');
-                if (dropzone) {
-                    dropzone.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                const selector = document.getElementById('manual-waste-selector');
+                if (selector) {
+                    selector.focus();
                 }
-                this.startCameraStream();
             });
         }
 
@@ -599,39 +638,36 @@ class EcoSortApp {
     }
 
     /**
-     * ربط أدوات الشاشة 2 (CV & IR مع تأثير المسح الليزري، دعم الكاميرا المباشرة والرفع)
+     * ربط أدوات الشاشة 1 (الكاميرا، رفع الصور، السحب والإفلات، اللصق، والاختيار اليدوي السريع)
      */
     bindStep2Controls() {
-        // المدخلات الخفية للملفات والكاميرا
         const fileInput = document.getElementById('waste-image-input');
         const cameraInput = document.getElementById('waste-camera-input');
         const uploadArea = document.getElementById('cv-dropzone');
 
-        // أزرار تشغيل الكاميرا والرفع المباشرة
         const btnTriggerCamera = document.getElementById('btn-trigger-camera');
         const btnTriggerUpload = document.getElementById('btn-trigger-upload');
         const btnRescanCamera = document.getElementById('btn-rescan-camera');
         const btnReuploadImage = document.getElementById('btn-reupload-image');
         const btnCancelScan = document.getElementById('btn-cancel-scan');
 
-        // عناصر التحكم في الكاميرا الحية
         const btnCameraCapture = document.getElementById('btn-camera-capture');
         const btnCameraSwitch = document.getElementById('btn-camera-switch');
         const btnCameraClose = document.getElementById('btn-camera-close');
 
-        // القائمة المنسدلة للتعديل اليدوي السريع
         const manualSelect = document.getElementById('manual-waste-selector');
         if (manualSelect) {
             manualSelect.addEventListener('change', (e) => {
                 const wasteId = e.target.value;
                 manualSelect.classList.remove('highlight-pulse');
-                this.visionModule.selectPreset(wasteId);
-                const btnGoRoute = document.getElementById('btn-go-to-route');
-                if (btnGoRoute) btnGoRoute.disabled = false;
+                if (!wasteId) {
+                    this.clearSelectedWasteItem();
+                    return;
+                }
+                this.selectWasteItem(wasteId);
             });
         }
 
-        // زر إعادة المحاولة داخل شريط التنبيه
         const btnBannerRetry = document.getElementById('btn-banner-retry');
         if (btnBannerRetry) {
             btnBannerRetry.addEventListener('click', (e) => {
@@ -640,7 +676,6 @@ class EcoSortApp {
             });
         }
 
-        // زر إعادة المحاولة داخل بطاقة الخطأ
         const btnScanErrorRetry = document.getElementById('btn-scan-error-retry');
         if (btnScanErrorRetry) {
             btnScanErrorRetry.addEventListener('click', (e) => {
@@ -653,22 +688,18 @@ class EcoSortApp {
             });
         }
 
-        // تشغيل الكاميرا
         if (btnTriggerCamera) {
             btnTriggerCamera.addEventListener('click', (e) => {
                 e.stopPropagation();
                 this.startCameraStream();
             });
         }
-
         if (btnRescanCamera) {
             btnRescanCamera.addEventListener('click', (e) => {
                 e.stopPropagation();
                 this.startCameraStream();
             });
         }
-
-        // تشغيل رفع الصور
         if (btnTriggerUpload) {
             btnTriggerUpload.addEventListener('click', (e) => {
                 e.stopPropagation();
@@ -676,7 +707,6 @@ class EcoSortApp {
                 if (fileInput) fileInput.click();
             });
         }
-
         if (btnReuploadImage) {
             btnReuploadImage.addEventListener('click', (e) => {
                 e.stopPropagation();
@@ -684,29 +714,24 @@ class EcoSortApp {
                 if (fileInput) fileInput.click();
             });
         }
-
         if (btnCancelScan) {
             btnCancelScan.addEventListener('click', (e) => {
                 e.stopPropagation();
                 this.cancelScan();
             });
         }
-
-        // أزرار التحكم داخل نافذة الكاميرا
         if (btnCameraCapture) {
             btnCameraCapture.addEventListener('click', (e) => {
                 e.stopPropagation();
                 this.captureCameraFrame();
             });
         }
-
         if (btnCameraSwitch) {
             btnCameraSwitch.addEventListener('click', (e) => {
                 e.stopPropagation();
                 this.switchCameraFacingMode();
             });
         }
-
         if (btnCameraClose) {
             btnCameraClose.addEventListener('click', (e) => {
                 e.stopPropagation();
@@ -714,24 +739,25 @@ class EcoSortApp {
             });
         }
 
-        // تفاعلات منطقة الـ Dropzone
         if (uploadArea) {
             uploadArea.addEventListener('click', (e) => {
-                // إذا لم تكن الكاميرا مفتوحة ولم يتم النقر على زر
                 if (!this.activeCameraStream && !e.target.closest('button')) {
                     if (fileInput) fileInput.click();
                 }
             });
-
+            uploadArea.addEventListener('keydown', (e) => {
+                if ((e.key === 'Enter' || e.key === ' ') && !this.activeCameraStream) {
+                    e.preventDefault();
+                    if (fileInput) fileInput.click();
+                }
+            });
             uploadArea.addEventListener('dragover', (e) => {
                 e.preventDefault();
                 uploadArea.classList.add('dragover');
             });
-
             uploadArea.addEventListener('dragleave', () => {
                 uploadArea.classList.remove('dragover');
             });
-
             uploadArea.addEventListener('drop', (e) => {
                 e.preventDefault();
                 uploadArea.classList.remove('dragover');
@@ -742,7 +768,6 @@ class EcoSortApp {
             });
         }
 
-        // مراقبة مدخلات الملفات
         if (fileInput) {
             fileInput.addEventListener('change', (e) => {
                 if (e.target.files && e.target.files[0]) {
@@ -761,7 +786,6 @@ class EcoSortApp {
             });
         }
 
-        // دعم لصق الصور مباشرة من الحافظة (Ctrl+V / Paste)
         document.addEventListener('paste', (e) => {
             if (this.currentStep !== 1) return;
             if (e.clipboardData && e.clipboardData.items) {
@@ -771,7 +795,6 @@ class EcoSortApp {
                         if (file) {
                             this.stopCameraStream();
                             this.processUploadedFile(file);
-                            this.showToast('تم لصق الصورة', 'تم استقبال الصورة من الحافظة وجارِ تحليلها.');
                             break;
                         }
                     }
@@ -780,9 +803,75 @@ class EcoSortApp {
         });
     }
 
-    /**
-     * تشغيل بث الكاميرا الحية مع الرجوع التلقائي لمدخل الكاميرا الأصلي عند عدم الدعم
-     */
+    renderManualMaterialGrid() {
+        const grid = document.getElementById('manual-material-grid');
+        if (!grid) return;
+
+        const db = window.WASTE_DATABASE || [];
+        const isEn = this.currentLang === 'en';
+        grid.innerHTML = '';
+
+        db.forEach((item) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = `manual-material-card${this.currentWasteItem && this.currentWasteItem.id === item.id ? ' selected' : ''}`;
+            btn.setAttribute('data-waste-id', item.id);
+            btn.setAttribute('aria-pressed', this.currentWasteItem && this.currentWasteItem.id === item.id ? 'true' : 'false');
+
+            const name = isEn ? (item.nameEn || item.name) : item.name;
+            const binLabel = isEn ? (item.binColorNameEn || item.binColorName) : item.binColorName;
+
+            const dot = document.createElement('span');
+            dot.className = 'manual-material-dot';
+            dot.style.backgroundColor = item.binColorHex || '#10b981';
+
+            const labelWrap = document.createElement('span');
+            labelWrap.className = 'manual-material-meta';
+
+            const title = document.createElement('strong');
+            title.textContent = name;
+
+            const sub = document.createElement('small');
+            sub.textContent = binLabel || '';
+
+            labelWrap.appendChild(title);
+            labelWrap.appendChild(sub);
+            btn.appendChild(dot);
+            btn.appendChild(labelWrap);
+
+            btn.addEventListener('click', () => {
+                this.selectWasteItem(item.id);
+            });
+
+            grid.appendChild(btn);
+        });
+    }
+
+    selectWasteItem(wasteId) {
+        if (this.visionModule) {
+            this.visionModule.selectPreset(wasteId);
+        }
+    }
+
+    clearSelectedWasteItem() {
+        this.currentWasteItem = null;
+        this.currentWasteType = null;
+        this.lastDetection = null;
+
+        const awaitingNotice = document.getElementById('awaiting-scan-notice');
+        const resultCard = document.getElementById('card-inspection-result');
+        const btnGoRoute = document.getElementById('btn-go-to-route');
+
+        if (awaitingNotice) awaitingNotice.classList.remove('hidden');
+        if (resultCard) resultCard.classList.add('hidden');
+        if (btnGoRoute) btnGoRoute.disabled = true;
+
+        document.querySelectorAll('.manual-material-card').forEach((card) => {
+            card.classList.remove('selected');
+            card.setAttribute('aria-pressed', 'false');
+        });
+    }
+
     async startCameraStream() {
         const camContainer = document.getElementById('cv-camera-stream-container');
         const videoElem = document.getElementById('cv-camera-video');
@@ -790,39 +879,33 @@ class EcoSortApp {
         const previewContainer = document.getElementById('cv-image-preview-container');
         const cameraInput = document.getElementById('waste-camera-input');
 
-        // إيقاف أي بث سابق
         this.stopCameraStream();
 
-        // التحقق من دعم المتصفح للـ WebRTC / getUserMedia
         if (navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === 'function') {
             try {
-                const constraints = {
+                const stream = await navigator.mediaDevices.getUserMedia({
                     video: {
                         facingMode: { ideal: this.cameraFacingMode },
                         width: { ideal: 1280 },
-                        height: { ideal: 720 }
+                        height: { ideal: 720 },
                     },
-                    audio: false
-                };
-
-                const stream = await navigator.mediaDevices.getUserMedia(constraints);
+                    audio: false,
+                });
                 this.activeCameraStream = stream;
 
                 if (camContainer && videoElem) {
                     camContainer.classList.remove('hidden');
                     if (placeholder) placeholder.classList.add('hidden');
                     if (previewContainer) previewContainer.classList.add('hidden');
-
                     videoElem.srcObject = stream;
                     await videoElem.play().catch(() => {});
                 }
                 return;
-            } catch (err) {
-                console.warn('تعذّر فتح الكاميرا عبر getUserMedia، جارِ الفتح عبر مدخل الكاميرا الأصلي:', err);
+            } catch (_) {
+                // Fallback to native camera input
             }
         }
 
-        // الرجوع التلقائي إلى استدعاء الكاميرا الأصلية بالنظام
         if (cameraInput) {
             cameraInput.click();
         } else {
@@ -830,22 +913,16 @@ class EcoSortApp {
         }
     }
 
-    /**
-     * التقاط إطار من بث الكاميرا ومعالجته فورياً
-     */
     captureCameraFrame() {
         const videoElem = document.getElementById('cv-camera-video');
         if (!videoElem || !this.activeCameraStream) return;
 
         const vw = videoElem.videoWidth || 640;
         const vh = videoElem.videoHeight || 480;
-
-        // اقتصاص المربع المركزي بدقة يطابق ما يراه المستخدم داخل إطار الاستهداف (Reticle)
         const cropDim = Math.min(vw, vh);
         const sx = Math.round((vw - cropDim) / 2);
         const sy = Math.round((vh - cropDim) / 2);
 
-        // تصغير مباشر وفوري لمقاس 448x448 (ضعف مقاس إدخال الموديل بدقة 1:1 بدون أي تشوه وبحجم ~25KB)
         const targetDim = 448;
         const canvas = document.createElement('canvas');
         canvas.width = targetDim;
@@ -858,7 +935,6 @@ class EcoSortApp {
         }
 
         this.stopCameraStream();
-
         canvas.toBlob((blob) => {
             if (blob) {
                 const file = new File([blob], 'camera-capture.jpg', { type: 'image/jpeg' });
@@ -867,23 +943,16 @@ class EcoSortApp {
         }, 'image/jpeg', 0.82);
     }
 
-    /**
-     * تبديل وضع الكاميرا بين الأمامية والخلفية
-     */
     switchCameraFacingMode() {
         this.cameraFacingMode = this.cameraFacingMode === 'user' ? 'environment' : 'user';
         this.startCameraStream();
     }
 
-    /**
-     * إيقاف بث الكاميرا الحية وإعادة إخفاء الحاوية
-     */
     stopCameraStream() {
         if (this.activeCameraStream) {
-            this.activeCameraStream.getTracks().forEach(track => track.stop());
+            this.activeCameraStream.getTracks().forEach((track) => track.stop());
             this.activeCameraStream = null;
         }
-
         const camContainer = document.getElementById('cv-camera-stream-container');
         const videoElem = document.getElementById('cv-camera-video');
         if (videoElem) videoElem.srcObject = null;
@@ -896,12 +965,8 @@ class EcoSortApp {
         }
     }
 
-    /**
-     * إلغاء الفحص الحالي وإعادة تهيئة منطقة الرفع ونتائج الفحص إلى الحالة المبدئية
-     */
     cancelScan() {
         this.stopCameraStream();
-
         const fileInput = document.getElementById('waste-image-input');
         const cameraInput = document.getElementById('waste-camera-input');
         if (fileInput) fileInput.value = '';
@@ -911,6 +976,7 @@ class EcoSortApp {
         this.lastDetection = null;
         this.currentWasteItem = null;
         this.currentWasteType = null;
+        if (this.cvdlLab) this.cvdlLab.reset();
 
         const previewContainer = document.getElementById('cv-image-preview-container');
         const previewImg = document.getElementById('cv-uploaded-image');
@@ -923,9 +989,7 @@ class EcoSortApp {
             previewImg.removeAttribute('src');
         }
         if (placeholder) placeholder.classList.remove('hidden');
-        if (dropzone) {
-            dropzone.classList.remove('scanning', 'dragover');
-        }
+        if (dropzone) dropzone.classList.remove('scanning', 'dragover');
 
         const skeletonCard = document.getElementById('card-inspection-skeleton');
         const errorCard = document.getElementById('card-inspection-error');
@@ -950,11 +1014,16 @@ class EcoSortApp {
             manualSelect.value = '';
             manualSelect.classList.remove('highlight-pulse');
         }
+        document.querySelectorAll('.manual-material-card').forEach((card) => {
+            card.classList.remove('selected');
+            card.setAttribute('aria-pressed', 'false');
+        });
     }
 
     async processUploadedFile(file) {
         this.stopCameraStream();
         this.lastUploadedFile = file;
+        if (this.cvdlLab) this.cvdlLab.reset();
 
         const dropzone = document.getElementById('cv-dropzone');
         const previewContainer = document.getElementById('cv-image-preview-container');
@@ -966,7 +1035,6 @@ class EcoSortApp {
         const resultCard = document.getElementById('card-inspection-result');
         const awaitingNotice = document.getElementById('awaiting-scan-notice');
 
-        // إظهار بطاقة التحميل الهيكلي وإخفاء الرسائل الأخرى
         if (awaitingNotice) awaitingNotice.classList.add('hidden');
         if (errorCard) errorCard.classList.add('hidden');
         if (resultCard) resultCard.classList.add('hidden');
@@ -976,70 +1044,34 @@ class EcoSortApp {
         }
 
         try {
-            // تشغيل تأثير مسح الليزر الذكي
             if (dropzone) dropzone.classList.add('scanning');
-
-            if (previewContainer && previewImg) {
-                const tempUrl = URL.createObjectURL(file);
-                previewImg.src = tempUrl;
+            if (previewContainer && previewImg && typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
+                previewImg.src = URL.createObjectURL(file);
                 previewContainer.classList.remove('hidden');
                 if (placeholder) placeholder.classList.add('hidden');
             }
 
             const detection = await this.visionModule.processUploadedImage(file);
-            
-            setTimeout(() => {
-                if (dropzone) dropzone.classList.remove('scanning');
-                if (skeletonCard) {
-                    skeletonCard.classList.add('hidden');
-                    skeletonCard.setAttribute('aria-hidden', 'true');
-                }
-                if (previewImg && detection.imageUrl) {
-                    previewImg.src = detection.imageUrl;
-                }
 
-                this.handleWasteDetected(detection);
+            if (dropzone) dropzone.classList.remove('scanning');
+            if (skeletonCard) {
+                skeletonCard.classList.add('hidden');
+                skeletonCard.setAttribute('aria-hidden', 'true');
+            }
+            if (previewImg && detection.imageUrl) {
+                previewImg.src = detection.imageUrl;
+            }
 
-                const resCard = document.getElementById('card-inspection-result');
-                if (resCard) {
-                    resCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-                }
-
-                // إظهار إشعار متوافق مع قرار التصنيف (confident, uncertain, rejected) ونسبة الثقة
-                const isEn = this.currentLang === 'en';
-                const t = (window.ECOSORT_TRANSLATIONS && window.ECOSORT_TRANSLATIONS[this.currentLang]) || window.ECOSORT_TRANSLATIONS?.ar || {};
-                const itemName = (isEn && detection.item.nameEn) ? detection.item.nameEn : (detection.item.name || '');
-                const confVal = detection.confidence != null ? detection.confidence : '--';
-
-                // إذا كانت نسبة الثقة عالية وفارق التمييز كافٍ (>= 60% مع هامش أمان >= 15%)، يتم اعتمادها كمؤكدة
-                const confNum = Number(detection.confidence) || 0;
-                const marginNum = detection.margin != null ? Number(detection.margin) : null;
-                const isStrongLeadingPrediction = confNum >= 60.0 && (marginNum == null || marginNum >= 15.0);
-                if (detection.decision === 'uncertain' && isStrongLeadingPrediction) {
-                    detection.decision = 'confident';
-                }
-
-                let toastTitle, toastMsg, toastType;
-                if (detection.decision === 'rejected') {
-                    toastTitle = t.toastScanRejectedTitle || (isEn ? 'Low Confidence / Rejected ✕' : 'ثقة منخفضة / غير مؤكد ✕');
-                    toastMsg = (t.toastScanRejectedMsg || (isEn ? 'Confidence {confidence}% is below threshold (45%). Please verify manually or retake a clearer photo.' : 'نسبة الثقة {confidence}% أقل من حد القبول (45%). يرجى التحقق يدوياً أو التقاط صورة أوضح.'))
-                        .replace('{item}', itemName).replace('{confidence}', confVal);
-                    toastType = 'rejected';
-                } else if (detection.decision === 'uncertain') {
-                    toastTitle = t.toastScanUncertainTitle || (isEn ? 'Medium Confidence Notice ⚠️' : 'تنبيه: ثقة متوسطة ⚠️');
-                    toastMsg = (t.toastScanUncertainMsg || (isEn ? 'Predicted: {item} with {confidence}% confidence. Please verify or pick manually.' : 'النتيجة: {item} بنسبة ثقة {confidence}%. يرجى التحقق أو اختيار الخامة يدوياً.'))
-                        .replace('{item}', itemName).replace('{confidence}', confVal);
-                    toastType = 'uncertain';
-                } else {
-                    toastTitle = t.toastScanConfidentTitle || (isEn ? 'High-Confidence Detection ✓' : 'تم الفحص بثقة عالية ✓');
-                    toastMsg = (t.toastScanConfidentMsg || (isEn ? 'Identified: {item} with {confidence}% confidence' : 'تم التعرف على: {item} بنسبة ثقة {confidence}%'))
-                        .replace('{item}', itemName).replace('{confidence}', confVal);
-                    toastType = 'confident';
-                }
-
-                this.showToast(toastTitle, toastMsg, toastType);
-            }, 500);
-
+            const isEn = this.currentLang === 'en';
+            const itemName = (isEn && detection.item.nameEn) ? detection.item.nameEn : (detection.item.name || '');
+            const confVal = detection.confidence != null ? detection.confidence : '--';
+            if (detection.decision === 'rejected') {
+                this.showToast(isEn ? 'Low Confidence' : 'ثقة منخفضة', isEn ? `Confidence ${confVal}% — please verify manually.` : `نسبة الثقة ${confVal}% — يرجى التحقق يدوياً.`, 'rejected');
+            } else if (detection.decision === 'uncertain') {
+                this.showToast(isEn ? 'Verify Material' : 'تأكيد الخامة', isEn ? `Predicted ${itemName} (${confVal}%).` : `النتيجة: ${itemName} (${confVal}%).`, 'uncertain');
+            } else {
+                this.showToast(isEn ? 'Classified via VGG16' : 'تم التصنيف عبر VGG16', `${itemName} (${confVal}%)`, 'confident');
+            }
         } catch (err) {
             if (dropzone) dropzone.classList.remove('scanning');
             if (skeletonCard) {
@@ -1047,20 +1079,21 @@ class EcoSortApp {
                 skeletonCard.setAttribute('aria-hidden', 'true');
             }
             if (errorCard) errorCard.classList.remove('hidden');
+            const errDesc = document.getElementById('scan-error-desc');
+            if (errDesc && err && err.message) {
+                errDesc.textContent = err.message;
+            }
             const t = (window.ECOSORT_TRANSLATIONS && window.ECOSORT_TRANSLATIONS[this.currentLang]) || window.ECOSORT_TRANSLATIONS?.ar || {};
-            this.showToast(t.scanErrorTitle || 'تعذّر فحص الصورة', err.message || t.scanErrorDesc || 'حدث خطأ أثناء معالجة الصورة.', 'rejected');
+            this.showToast(t.scanErrorTitle || 'تعذّر فحص الصورة', (err && err.message) || t.scanErrorDesc || 'حدث خطأ أثناء معالجة الصورة.', 'rejected');
         }
     }
 
-    /**
-     * معالجة حدث اكتشاف خامة بواسطة CV وتحديث كارت دليل المعالجة (IR)
-     */
     handleWasteDetected(detection) {
+        if (!detection || !detection.item) return;
         this.currentWasteItem = detection.item;
         this.currentWasteType = detection.item.binType;
         this.lastDetection = detection;
 
-        // 0. إظهار كارت النتيجة وإخفاء رسالة الانتظار وبطاقة التحميل وبطاقة الخطأ
         const resultCard = document.getElementById('card-inspection-result');
         const awaitingNotice = document.getElementById('awaiting-scan-notice');
         const skeletonCard = document.getElementById('card-inspection-skeleton');
@@ -1078,7 +1111,6 @@ class EcoSortApp {
             resultCard.classList.add('card-fade-in');
         }
 
-        // 1. تحديث بيانات المادة المكتشفة
         const nameElem = document.getElementById('cv-detected-material-name');
         const codeElem = document.getElementById('cv-detected-resin-code');
         const confidenceValElem = document.getElementById('cv-confidence-value');
@@ -1105,25 +1137,24 @@ class EcoSortApp {
             }
         }
 
-        // نسبة الثقة وزمن الاستدلال
         if (detection.isPreset) {
-            if (confidenceValElem) confidenceValElem.textContent = isEn ? 'Verified Demo' : 'عينة تجريبية';
+            if (confidenceValElem) confidenceValElem.textContent = isEn ? 'Manual Selection' : 'اختيار يدوي';
             if (confidenceBarElem) {
                 confidenceBarElem.style.width = '100%';
                 confidenceBarElem.style.background = 'linear-gradient(90deg, #64748b, #94a3b8)';
             }
-            if (latencyElem) latencyElem.textContent = isEn ? 'N/A (Preset)' : 'غير منطبق (عينة)';
+            if (latencyElem) latencyElem.textContent = isEn ? 'N/A (Manual)' : 'اختيار يدوي';
             if (marginDisplay) marginDisplay.classList.add('hidden');
         } else {
             if (confidenceValElem) confidenceValElem.textContent = `${detection.confidence}%`;
             if (confidenceBarElem) {
-                const confClamped = Math.min(100, Math.max(0, detection.confidence));
+                const confClamped = Math.min(100, Math.max(0, Number(detection.confidence) || 0));
                 confidenceBarElem.style.width = `${confClamped}%`;
-                confidenceBarElem.style.background = detection.confidence >= 75
+                confidenceBarElem.style.background = confClamped >= 75
                     ? 'linear-gradient(90deg, #10b981, #059669)'
-                    : (detection.confidence >= 45 ? 'linear-gradient(90deg, #f59e0b, #d97706)' : 'linear-gradient(90deg, #ef4444, #dc2626)');
+                    : (confClamped >= 45 ? 'linear-gradient(90deg, #f59e0b, #d97706)' : 'linear-gradient(90deg, #ef4444, #dc2626)');
             }
-            if (latencyElem) latencyElem.textContent = `${detection.inferenceTimeMs} ms`;
+            if (latencyElem) latencyElem.textContent = detection.inferenceTimeMs != null ? `${detection.inferenceTimeMs} ms` : '-- ms';
             if (marginDisplay && detection.margin != null) {
                 marginDisplay.classList.remove('hidden');
                 if (marginValue) marginValue.textContent = `${detection.margin}%`;
@@ -1133,14 +1164,19 @@ class EcoSortApp {
         }
 
         if (textureElem) {
-            textureElem.textContent = isEn 
-                ? (detection.item.textureDescriptionEn || detection.texture || '') 
+            textureElem.textContent = isEn
+                ? (detection.item.textureDescriptionEn || detection.texture || '')
                 : (detection.item.textureDescription || detection.texture || '');
         }
 
-        if (manualSelect && detection.item && detection.item.id) {
+        if (manualSelect && detection.item.id) {
             manualSelect.value = detection.item.id;
         }
+        document.querySelectorAll('.manual-material-card').forEach((card) => {
+            const isMatch = card.getAttribute('data-waste-id') === detection.item.id;
+            card.classList.toggle('selected', isMatch);
+            card.setAttribute('aria-pressed', isMatch ? 'true' : 'false');
+        });
 
         if (binBadge) {
             binBadge.textContent = isEn ? (detection.item.binColorNameEn || detection.item.binColorName) : detection.item.binColorName;
@@ -1154,18 +1190,13 @@ class EcoSortApp {
         }
 
         const previewStatusText = document.getElementById('cv-preview-status-text');
-        if (previewStatusText) {
-            if (detection.isPreset) {
-                previewStatusText.textContent = isEn ? 'Reference sample loaded ✓' : 'تم تحميل العينة المرجعية ✓';
-            } else {
-                const modelLabel = EcoSortApp.escapeHtml(detection.modelName || (isEn ? 'AI' : 'الذكاء الاصطناعي'));
-                previewStatusText.innerHTML = isEn
-                    ? `Classified via <bdi dir="ltr">${modelLabel}</bdi> ✓`
-                    : `تم الاستدلال بنجاح عبر <bdi dir="ltr">${modelLabel}</bdi> ✓`;
-            }
+        if (previewStatusText && !detection.isPreset) {
+            const modelLabel = EcoSortApp.escapeHtml(detection.modelName || 'EcoSort VGG16');
+            previewStatusText.innerHTML = isEn
+                ? `Classified via <bdi dir="ltr">${modelLabel}</bdi> ✓`
+                : `تم الاستدلال عبر <bdi dir="ltr">${modelLabel}</bdi> ✓`;
         }
 
-        // 2. تحديث خطوات الإعداد الصحيح ومؤشرات توفير الكربون (IR)
         const stepsContainer = document.getElementById('ir-handling-steps');
         const co2Elem = document.getElementById('ir-co2-savings-value');
         const energyElem = document.getElementById('ir-energy-savings-value');
@@ -1187,14 +1218,6 @@ class EcoSortApp {
         if (energyElem) energyElem.textContent = isEn ? (detection.item.energySavingsEn || detection.item.energySavings) : (detection.item.energySavings || '3.5 ساعة إضاءة');
         if (waterElem) waterElem.textContent = `${detection.item.waterSavingsLiters != null ? detection.item.waterSavingsLiters : 2.1} ${isEn ? 'L clean water' : 'لتر مياه نقية'}`;
 
-        const disclaimerElem = document.getElementById('ir-metrics-disclaimer');
-        if (disclaimerElem) {
-            disclaimerElem.textContent = t.metricsDisclaimer || (isEn 
-                ? "* Approximate environmental estimates based on Life Cycle Assessment (LCA) and EPA WARM." 
-                : "* تقديرات بيئية تقريبية مستندة إلى دراسات تقييم دورة الحياة (LCA) ونموذج EPA WARM.");
-        }
-
-        // 3. تحذيرات جودة الصورة (Quality Warnings)
         const warningsBox = document.getElementById('cv-quality-warnings-box');
         const warningsList = document.getElementById('cv-quality-warnings-list');
         if (warningsBox && warningsList) {
@@ -1206,15 +1229,12 @@ class EcoSortApp {
                     'image_too_dark': isEn ? 'Lighting is too dark or underexposed (Dark).' : (t.warnDark || 'الإضاءة منخفضة جداً (Dark)'),
                     'image_too_bright': isEn ? 'Lighting is too bright or overexposed (Overexposed).' : (t.warnBright || 'الإضاءة شديدة أو بها سطوع زائد (Overexposed)'),
                     'image_empty_or_flat': isEn ? 'Image is blank or flat with low color contrast (Low Variance).' : (t.warnFlat || 'الصورة فارغة أو شبه موحدة اللون (Low Variance)'),
-                    'IMAGE_BLURRY': isEn ? 'Image is slightly blurry or out of focus (Blur).' : (t.warnBlur || 'الصورة بها غبشة أو اهتزاز حركي (Blur)'),
-                    'IMAGE_TOO_DARK': isEn ? 'Lighting is too dark or underexposed (Dark).' : (t.warnDark || 'الإضاءة منخفضة جداً (Dark)'),
-                    'IMAGE_TOO_BRIGHT': isEn ? 'Lighting is too bright or overexposed (Overexposed).' : (t.warnBright || 'الإضاءة شديدة أو بها سطوع زائد (Overexposed)'),
-                    'IMAGE_LOW_VARIANCE': isEn ? 'Image is blank or flat with low color contrast (Low Variance).' : (t.warnFlat || 'الصورة فارغة أو شبه موحدة اللون (Low Variance)')
                 };
                 const genericWarning = isEn ? 'Image quality note detected. Please retake photo with good lighting.' : (t.warnGeneric || 'تم رصد ملاحظة على جودة الصورة، يُرجى إعادة التصوير في إضاءة مناسبة.');
-                warnings.forEach(w => {
+                warnings.forEach((w) => {
                     const li = document.createElement('li');
-                    li.textContent = warnMap[w] || warnMap[(w || '').toLowerCase()] || genericWarning;
+                    const key = String(w || '').toLowerCase();
+                    li.textContent = warnMap[key] || genericWarning;
                     warningsList.appendChild(li);
                 });
                 warningsBox.classList.remove('hidden');
@@ -1223,7 +1243,6 @@ class EcoSortApp {
             }
         }
 
-        // 4. أعلى 3 احتمالات بديلة (Top-3)
         const topKContainer = document.getElementById('cv-top-k-container');
         const topKList = document.getElementById('cv-top-k-list');
         if (topKContainer && topKList) {
@@ -1233,27 +1252,22 @@ class EcoSortApp {
                 topK.forEach((cand, idx) => {
                     const row = document.createElement('div');
                     row.className = 'top-k-item';
-
                     const meta = document.createElement('div');
                     meta.className = 'top-k-meta';
-
                     const label = document.createElement('span');
                     label.textContent = isEn ? cand.materialNameEn : cand.materialNameAr;
-
                     const score = document.createElement('strong');
                     score.textContent = cand.confidenceFormatted || `${cand.confidence}%`;
-
                     meta.appendChild(label);
                     meta.appendChild(score);
 
                     const barWrap = document.createElement('div');
                     barWrap.className = 'top-k-bar';
-
                     const fill = document.createElement('div');
                     fill.className = `top-k-fill ${idx === 0 ? 'first-place' : ''}`;
-                    fill.style.width = `${Math.min(100, Math.max(0, cand.confidence))}%`;
-
+                    fill.style.width = `${Math.min(100, Math.max(0, Number(cand.confidence) || 0))}%`;
                     barWrap.appendChild(fill);
+
                     row.appendChild(meta);
                     row.appendChild(barWrap);
                     topKList.appendChild(row);
@@ -1264,7 +1278,6 @@ class EcoSortApp {
             }
         }
 
-        // 5. اتخاذ القرار والتحكم بعناصر الواجهة حسب Decision (B2)
         const decisionBanner = document.getElementById('cv-decision-banner');
         const decisionIcon = document.getElementById('cv-decision-banner-icon');
         const decisionTitle = document.getElementById('cv-decision-banner-title');
@@ -1278,80 +1291,68 @@ class EcoSortApp {
         const detectionTopRow = document.querySelector('.detection-top-row');
         const textureBox = document.querySelector('.texture-box');
         const irDetailsSplit = document.querySelector('.ir-details-split');
-        const techDisclosure = document.getElementById('cv-tech-details-disclosure');
 
         if (decisionBanner) {
             decisionBanner.classList.remove('hidden', 'decision-banner-confident', 'decision-banner-uncertain', 'decision-banner-rejected');
             if (manualSelect) manualSelect.classList.remove('highlight-pulse');
 
-            // إذا كانت نسبة الثقة واضحة وكبيرة (>= 60% مع هامش أمان كافٍ >= 15%)، يتم اعتمادها كمؤكدة فوراً
-            const confValNum = Number(detection.confidence) || 0;
-            const marginValNum = detection.margin != null ? Number(detection.margin) : null;
-            if (detection.decision === 'uncertain' && confValNum >= 60.0 && (marginValNum == null || marginValNum >= 15.0)) {
-                detection.decision = 'confident';
-            }
-
             if (detection.isPreset || detection.decision === 'confident') {
                 decisionBanner.classList.add('decision-banner-confident');
                 if (decisionIcon) decisionIcon.textContent = detection.isPreset ? '📋' : (detection.isUserConfirmed ? '👌' : '✅');
                 if (decisionTitle) {
-                    decisionTitle.textContent = detection.isPreset 
-                        ? (isEn ? 'Verified Reference Preset' : 'عينة مرجعية تجريبية') 
-                        : (detection.isUserConfirmed 
+                    decisionTitle.textContent = detection.isPreset
+                        ? (isEn ? 'Manual Material Selection' : 'تم اختيار الخامة يدوياً')
+                        : (detection.isUserConfirmed
                             ? (isEn ? 'User-Confirmed Classification' : 'تصنيف مؤكد باختيارك')
-                            : (t.decisionConfidentTitle || 'تصنيف مؤكد من الذكاء الاصطناعي'));
+                            : (t.decisionConfidentTitle || 'تصنيف مؤكد عبر VGG16'));
                 }
                 if (decisionDesc) {
-                    decisionDesc.textContent = detection.isPreset 
-                        ? (isEn ? 'Selected directly from verified campus catalog for testing without running AI.' : 'تم اختيار هذه الخامة مباشرة كعينة اختبار موثقة لقاعدة بيانات الحرم الجامعي.') 
-                        : (detection.isUserConfirmed 
-                            ? (isEn ? 'You confirmed this material from candidates; routing and carbon metrics updated.' : 'تم تأكيد هذه المادة من بين الترشيحات وتحديث مسار التوجيه وحسابات التوفير البيئي.')
+                    decisionDesc.textContent = detection.isPreset
+                        ? (isEn ? 'Selected directly from the EcoSort waste catalog.' : 'تم اختيار هذه الخامة مباشرة من دليل مخلفات الحرم الجامعي.')
+                        : (detection.isUserConfirmed
+                            ? (isEn ? 'You confirmed this material from candidates; routing updated.' : 'تم تأكيد هذه الخامة من بين الترشيحات وتحديث بيانات التوجيه.')
                             : (t.decisionConfidentDesc || 'تم التعرف على نوع الخامة بنسبة ثقة عالية وهامش أمان كافٍ.'));
                 }
                 if (bannerActions) bannerActions.classList.add('hidden');
                 if (photoAdviceBox) photoAdviceBox.classList.add('hidden');
                 if (candidateContainer) candidateContainer.classList.add('hidden');
 
-                // إظهار كافة التفاصيل
                 if (detectionTopRow) detectionTopRow.classList.remove('hidden');
                 if (textureBox) textureBox.classList.remove('hidden');
                 if (irDetailsSplit) irDetailsSplit.classList.remove('hidden');
-                if (techDisclosure) techDisclosure.classList.remove('hidden');
-
                 if (btnGoRoute) btnGoRoute.disabled = false;
-
             } else if (detection.decision === 'uncertain') {
                 decisionBanner.classList.add('decision-banner-uncertain');
                 if (decisionIcon) decisionIcon.textContent = '⚠️';
                 if (decisionTitle) decisionTitle.textContent = t.decisionUncertainTitle || 'تنبيه: النموذج غير متأكد تماماً';
-                if (decisionDesc) decisionDesc.textContent = t.decisionUncertainDesc || 'نسبة الثقة أو هامش التمييز منخفض. يُرجى التحقق من الخيارات أدناه أو اختيار الخامة يدوياً.';
+                if (decisionDesc) decisionDesc.textContent = t.decisionUncertainDesc || 'نسبة الثقة أو هامش التمييز متوسط. اضغط لتأكيد الخامة الصحيحة أدناه أو اخترها يدوياً.';
                 if (bannerActions) bannerActions.classList.remove('hidden');
                 if (photoAdviceBox) photoAdviceBox.classList.remove('hidden');
                 if (manualSelect) manualSelect.classList.add('highlight-pulse');
 
-                // إظهار التفاصيل
                 if (detectionTopRow) detectionTopRow.classList.remove('hidden');
                 if (textureBox) textureBox.classList.remove('hidden');
                 if (irDetailsSplit) irDetailsSplit.classList.remove('hidden');
-                if (techDisclosure) techDisclosure.classList.remove('hidden');
 
-                // عرض رقائق الترشيحات (Top-3 Candidate Chips)
                 if (candidateContainer && candidateGrid) {
                     const promptTpl = t.candidatePrompt || (isEn ? 'Is this item {material}? Tap to confirm:' : 'هل هذه القطعة {material}؟ اضغط للتأكيد:');
                     if (candidatePrompt) candidatePrompt.textContent = promptTpl.replace('{material}', itemName);
-
                     candidateGrid.innerHTML = '';
-                    const candidates = (detection.topK && detection.topK.length > 0) ? detection.topK : [];
-                    candidates.forEach(cand => {
+                    (detection.topK || []).forEach((cand) => {
                         const chipBtn = document.createElement('button');
                         chipBtn.type = 'button';
                         chipBtn.className = 'candidate-chip-btn';
                         const candName = isEn ? cand.materialNameEn : cand.materialNameAr;
                         const candConf = cand.confidenceFormatted || `${cand.confidence}%`;
-                        chipBtn.innerHTML = `<span>${candName}</span> <strong class="chip-conf">(${candConf})</strong>`;
+                        const span = document.createElement('span');
+                        span.textContent = candName;
+                        const strong = document.createElement('strong');
+                        strong.className = 'chip-conf';
+                        strong.textContent = ` (${candConf})`;
+                        chipBtn.appendChild(span);
+                        chipBtn.appendChild(strong);
                         chipBtn.addEventListener('click', () => {
-                            const applied = this.confirmCandidateSelection(cand);
-                            if (applied && btnGoRoute) {
+                            if (this.confirmCandidateSelection(cand) && btnGoRoute) {
                                 btnGoRoute.disabled = false;
                             }
                         });
@@ -1359,43 +1360,32 @@ class EcoSortApp {
                     });
                     candidateContainer.classList.remove('hidden');
                 }
-
-                // الزر يبقى معطلاً حتى يختار المستخدم تأكيداً أو يختار من القائمة اليدوية
                 if (btnGoRoute) btnGoRoute.disabled = true;
-
-            } else { // rejected
+            } else {
                 decisionBanner.classList.add('decision-banner-rejected');
                 if (decisionIcon) decisionIcon.textContent = '❌';
                 if (decisionTitle) decisionTitle.textContent = t.decisionRejectedTitle || 'تنبيه: تعذّر التعرف على الجسم بدقة مقبولة';
-                if (decisionDesc) decisionDesc.textContent = t.decisionRejectedDesc || 'الصورة غير واضحة أو أن المادة غير مصنفة بدقة. يُرجى إعادة التقاط الصورة أو اختيار الخامة يدوياً من القائمة.';
+                if (decisionDesc) decisionDesc.textContent = t.decisionRejectedDesc || 'الصورة غير واضحة أو منخفضة الثقة. يرجى إعادة التصوير أو اختيار الخامة يدوياً.';
                 if (bannerActions) bannerActions.classList.remove('hidden');
                 if (photoAdviceBox) photoAdviceBox.classList.remove('hidden');
                 if (candidateContainer) candidateContainer.classList.add('hidden');
                 if (manualSelect) manualSelect.classList.add('highlight-pulse');
 
-                // B2: إخفاء تفاصيل المادة الخاطئة وانبعاثات الكربون ودليل التدوير حتى لا يتم تضليل المستخدم
                 if (detectionTopRow) detectionTopRow.classList.add('hidden');
                 if (textureBox) textureBox.classList.add('hidden');
                 if (irDetailsSplit) irDetailsSplit.classList.add('hidden');
-                if (techDisclosure) techDisclosure.classList.add('hidden');
-
-                // إبقاء زر التوجيه معطلاً حتى اختيار خامة يدوية
                 if (btnGoRoute) btnGoRoute.disabled = true;
             }
         }
     }
 
-    /**
-     * تطبيق تصحيح ترشيح مؤكد بواسطة المستخدم في حالة عدم التأكد (Uncertain State)
-     * @param {Object} cand - كائن الترشيح المختار من Top-K
-     */
     confirmCandidateSelection(cand) {
         if (!cand || !cand.materialId) return false;
-        const chosenItem = (window.WASTE_DATABASE || []).find(w => w.id === cand.materialId);
+        const chosenItem = (window.WASTE_DATABASE || []).find((w) => w.id === cand.materialId);
         if (!chosenItem) return false;
 
         const currentDet = this.lastDetection || {};
-        const updatedDetection = {
+        this.handleWasteDetected({
             ...currentDet,
             item: chosenItem,
             isPreset: false,
@@ -1405,15 +1395,7 @@ class EcoSortApp {
             confidenceFormatted: cand.confidenceFormatted || currentDet.confidenceFormatted,
             topK: currentDet.topK || [],
             sourceType: 'user-confirmed-candidate',
-            opticalFeatures: `تأكيد المستخدم: تم اعتماد الخامة "${chosenItem.name}" بناءً على ترشيحات الموديل (${cand.confidenceFormatted || (cand.confidence + '%')})`
-        };
-
-        this.handleWasteDetected(updatedDetection);
-        const isEn = this.currentLang === 'en';
-        const msg = isEn 
-            ? `Confirmed: ${chosenItem.nameEn || chosenItem.name}` 
-            : `تم تأكيد الخامة: ${chosenItem.name}`;
-        this.showToast(msg, 'success');
+        });
         return true;
     }
 
@@ -2147,6 +2129,7 @@ class EcoSortApp {
         const btnCameraCaptureText = document.getElementById('btn-camera-capture-text');
         const btnCameraSwitchText = document.getElementById('btn-camera-switch-text');
         const btnCameraCloseText = document.getElementById('btn-camera-close-text');
+        const btnCameraCapture = document.getElementById('btn-camera-capture');
         const btnCameraSwitch = document.getElementById('btn-camera-switch');
         const btnCameraClose = document.getElementById('btn-camera-close');
         const previewStatusText = document.getElementById('cv-preview-status-text');
@@ -2183,7 +2166,7 @@ class EcoSortApp {
         if (btnChangeLocStep2) btnChangeLocStep2.textContent = t.btnChangeLoc;
         if (step2Title) step2Title.textContent = t.step2Title;
         if (step2Subtitle) step2Subtitle.textContent = t.step2Subtitle;
-        if (cvBadgeText) cvBadgeText.textContent = t.cvBadge;
+        if (cvBadgeText) cvBadgeText.textContent = this.currentLang === 'en' ? 'AI Vision & Deep Learning (VGG16 • 89.04%)' : 'التعرف البصري والذكاء الاصطناعي (VGG16 • 89.04%)';
         if (btnTriggerCameraText) btnTriggerCameraText.textContent = t.btnTriggerCamera;
         if (btnTriggerUploadText) btnTriggerUploadText.textContent = t.btnTriggerUpload;
         if (cvDropzoneText) cvDropzoneText.textContent = t.dropzoneText;
@@ -2203,13 +2186,12 @@ class EcoSortApp {
             btnCameraClose.title = t.btnCloseCamera;
             btnCameraClose.setAttribute('aria-label', t.btnCloseCamera);
         }
-        if (previewStatusText && !this.lastDetection) previewStatusText.textContent = t.previewStatus;
         if (btnRescanCameraText) btnRescanCameraText.textContent = t.btnRescanCamera;
         if (btnReuploadText) btnReuploadText.textContent = t.btnReupload;
         if (btnCancelScanText) btnCancelScanText.textContent = t.btnCancelScan;
         if (btnCancelScan) btnCancelScan.title = t.btnCancelScanTitle || t.btnCancelScan;
-        if (awaitingTitle) awaitingTitle.textContent = t.awaitingTitle;
-        if (awaitingDesc) awaitingDesc.textContent = t.awaitingDesc;
+        if (awaitingTitle) awaitingTitle.textContent = this.currentLang === 'en' ? 'Waiting for photo or material selection' : 'في انتظار التقاط أو رفع صورة للمخلفات';
+        if (awaitingDesc) awaitingDesc.textContent = this.currentLang === 'en' ? 'Capture or upload a waste photo to classify with VGG16 and inspect 377 CV features, or pick a material manually.' : 'التقط صورة بكاميرا جهازك أو ارفع صورة لفحصها عبر موديل VGG16 ومختبر الرؤية الكلاسيكية (377 ميزة)، أو اختر الخامة يدوياً.';
         if (inspectionResultTitle) inspectionResultTitle.textContent = t.resultTitle;
         if (inspectionResultSubtitle) inspectionResultSubtitle.textContent = t.resultSubtitle;
         if (btnBannerRetryText) btnBannerRetryText.textContent = t.btnRetryScan;
@@ -2231,8 +2213,12 @@ class EcoSortApp {
         if (irWaterKpiLabel) irWaterKpiLabel.textContent = t.kpiWaterLabel;
         if (btnBackStep1Text) btnBackStep1Text.textContent = t.btnBackStep1;
         if (btnGoStep3Text) btnGoStep3Text.textContent = t.btnGoStep3;
+        const visionReadyNote = document.getElementById('vision-ready-note');
+        if (visionReadyNote) visionReadyNote.textContent = this.currentLang === 'en' ? 'The previous vision & deep learning module has been removed — ready for the new model.' : 'تم تنظيف وإزالة نموذج الرؤية والتعلم العميق القديم — المنصة جاهزة لإضافة الموديل الجديد.';
 
         // تحديث خيارات القائمة المنسدلة اليدوية
+        const manualSelectLabel = document.getElementById('manual-select-label');
+        if (manualSelectLabel) manualSelectLabel.textContent = this.currentLang === 'en' ? 'Choose a waste material to view recycling guidance and the nearest bin:' : 'اختر نوع المخلفات لعرض إرشادات التدوير وأقرب حاوية:';
         if (manualSelector && t.manualOptions) {
             manualSelector.setAttribute('aria-label', t.manualSelectAria);
             Array.from(manualSelector.options).forEach(opt => {
@@ -2339,12 +2325,37 @@ class EcoSortApp {
             this.evaluationUI.updateLanguage();
         }
 
+        if (this.gaUI) {
+            this.gaUI.updateLanguage();
+        }
+
+        this.renderManualMaterialGrid();
         this.updateStep1SavedLocationBanner();
         this.updateStep2LocationUI();
         this.updateStep3RouteContext();
         if (this.currentStep === 3) {
             this.recalculateRoute();
         }
+
+        if (this.cvdlLab) {
+            this.cvdlLab.updateLanguage();
+        }
+        const cvdlSummary = document.getElementById('cvdl-lab-summary-title');
+        if (cvdlSummary) cvdlSummary.textContent = this.currentLang === 'en' ? 'Deep Learning & CV Lab (VGG16 89.04% vs CV 377)' : 'مختبر التعلم العميق والرؤية الحاسوبية (VGG16 89.04% vs CV 377)';
+        const tabVgg = document.getElementById('tab-btn-vgg16');
+        const tabCv = document.getElementById('tab-btn-cv377');
+        const tabBench = document.getElementById('tab-btn-benchmarks');
+        if (tabVgg) tabVgg.textContent = this.currentLang === 'en' ? 'VGG16 Analysis' : 'تحليل VGG16';
+        if (tabCv) tabCv.textContent = this.currentLang === 'en' ? 'CV Features (377)' : 'ميزات CV (377)';
+        if (tabBench) tabBench.textContent = this.currentLang === 'en' ? 'Model Benchmarks' : 'مقارنة الموديلات';
+        const btnRunCvText = document.getElementById('btn-run-cv-features-text');
+        if (btnRunCvText) btnRunCvText.textContent = this.currentLang === 'en' ? 'Extract 377 Features' : 'استخراج الـ 377 ميزة';
+        const cv377Desc = document.getElementById('cv377-desc');
+        if (cv377Desc) cv377Desc.textContent = this.currentLang === 'en' ? 'Live extraction of 377 classical CV features from the uploaded photo: Shape (5) + HSV Color Histogram (48) + HOG Gradients (324).' : 'استخراج فوري للـ 377 ميزة كلاسيكية من الصورة المرفوعة: الشكل (5) + مخطط الألوان HSV (48) + تدرجات HOG (324).';
+        const benchDesc = document.getElementById('cvdl-bench-desc');
+        if (benchDesc) benchDesc.textContent = this.currentLang === 'en' ? 'Empirical TrashNet comparison between Classical CV (377 features) and Deep Learning (Small CNN vs VGG16 Transfer Learning):' : 'مقارنة تجريبية على TrashNet بين خصائص الرؤية الكلاسيكية (377 ميزة) والتعلم العميق (Small CNN مقابل VGG16 Transfer Learning):';
+        const perClassTitle = document.getElementById('cvdl-per-class-title');
+        if (perClassTitle) perClassTitle.textContent = this.currentLang === 'en' ? 'VGG16 Per-Class Performance (374 test samples — 89.04% Accuracy • 88% Macro F1):' : 'أداء VGG16 لكل فئة (374 صورة اختبار — دقة 89.04% • Macro F1 88%):';
 
         // إعادة عرض الفحص الأخير باللغة الجديدة
         if (this.lastDetection) {

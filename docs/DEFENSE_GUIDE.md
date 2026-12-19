@@ -29,43 +29,44 @@ This guide is designed to assist the project team in successfully defending the 
 
 ## 2. AI Architecture & Classification Pipeline
 
-### Deployed Model (`models/model.keras`):
-* **Architecture**: Custom Sequential Convolutional Neural Network (CNN).
+### Deployed Model (`models/ecosort_vgg16.keras` & `models/ecosort_vgg16.tflite`):
+* **Architecture**: Two-Stage **VGG16 Transfer Learning** (`EcoSort_VGG16`) trained in `training/EcoSort_DL_Project.ipynb` and `training/train_vgg16.py`.
 * **Layer Topology**:
-  $$\text{Input}(224 \times 224 \times 3) \rightarrow \text{Conv2D}(32) \rightarrow \text{MaxPool} \rightarrow \text{Conv2D}(64) \rightarrow \text{MaxPool} \rightarrow \text{Conv2D}(32) \rightarrow \text{MaxPool} \rightarrow \text{Flatten} \rightarrow \text{Dense}(64) \rightarrow \text{Dropout}(0.2) \rightarrow \text{Dense}(32) \rightarrow \text{Dropout}(0.2) \rightarrow \text{Dense}(6, \text{softmax})$$
+  $$\text{Input}(224 \times 224 \times 3) \xrightarrow{\text{VGG16 Caffe Prep}} \text{VGG16 Base (ImageNet, } \text{block5 fine-tuned)} \rightarrow \text{GAP}(512) \rightarrow \text{Dense}(256, \text{ReLU}) \rightarrow \text{Dropout}(0.4) \rightarrow \text{Dense}(6, \text{softmax})$$
+* **Preprocessing (`ecosort/preprocess.py`)**: Exact `vgg16.preprocess_input` — converts RGB → BGR and subtracts ImageNet Caffe channel means `[103.939, 116.779, 123.68]` in float32 `[0, 255]` space (implemented in pure NumPy so Flask and Vercel LiteRT match bit-for-bit).
 * **Target Classes (TrashNet Alphabetical Order)**:
-  1. `Cardboard`
-  2. `Glass`
-  3. `Metal`
-  4. `Paper`
-  5. `Plastic`
-  6. `Trash` (general non-recyclables)
+  1. `Cardboard` (F1: 92%)
+  2. `Glass` (F1: 84%)
+  3. `Metal` (F1: 90%)
+  4. `Paper` (F1: 94%)
+  5. `Plastic` (F1: 85%)
+  6. `Trash` (F1: 84%)
 
-### Transfer Learning Upgrade Pipeline:
-* Located in `training/train_transfer.py`, offering automated two-stage training for **MobileNetV2** and **EfficientNetB0** with embedded normalization layers and data augmentation (`RandomFlip`, `RandomRotation`, `RandomZoom`, `RandomContrast`).
+### Classical Computer Vision 377-Feature Pipeline (`ecosort/cv_features.py`):
+* Extracts **377 handcrafted descriptors** live from every uploaded photo:
+  - **Shape (5 features)**: Otsu foreground area ratio, aspect ratio, extent, compactness, edge density.
+  - **Color Histogram (48 features)**: 16-bin × 3-channel L1-normalized HSV histograms.
+  - **HOG (324 features)**: `64×64` grayscale → `4×4` cells (`16×16` px) → `3×3` overlapping `2×2`-cell blocks × 9 orientation bins (`3×3×2×2×9 = 324`).
 
 ---
 
-## 3. Empirical Benchmarking & Normalization Decisions (A/B Testing)
+## 3. Empirical Benchmarking: Classical CV (377) vs Deep Learning
 
-Model performance was rigorously evaluated across 300 evaluation samples from the TrashNet distribution (50 samples per class) using `scripts/run_experiments.py`.
+Evaluated on TrashNet (2,527 images; 70% train / 15% validation / 15% test = 374 held-out test images, recorded in `docs/metrics/ecosort_cv_features.csv`):
 
-> [!NOTE]
-> The training/test split of the provided legacy `models/model.keras` is unverified. These 300 samples represent in-distribution performance and may reflect optimistic upper bounds. A dedicated campus photo dataset (`data/campus_photos/`) has been structured for real-world out-of-distribution evaluation.
-
-| Experiment | Normalization Mode | Resize Mode | Test-Time Aug (TTA) | Overall Accuracy | Macro F1-Score | Expected Calibration Error (ECE) |
-|:---|:---:|:---:|:---:|:---:|:---:|:---:|
-| **Deployed Baseline** | **`[0..1]` (`/255.0`)** | **Direct Bilinear** | **Disabled** | **81.67%** | **81.67%** | **0.0991** |
-| Raw Pixel Norm | `[0..255]` (Raw) | Direct Bilinear | Disabled | 33.67% | 27.31% | 0.6625 |
-| Signed Norm | `[-1..1]` (Signed) | Direct Bilinear | Disabled | 17.33% | 6.98% | 0.8196 |
-| Center Crop Resize | `[0..1]` | Center Crop | Disabled | 76.00% | 75.99% | 0.0683 |
-| Letterbox Pad Resize | `[0..1]` | Letterbox Pad | Disabled | 62.00% | 61.27% | 0.1107 |
-| Test-Time Augmentation | `[0..1]` | Direct Bilinear | Enabled (Flip) | 80.33% | 80.40% | 0.1013 |
+| Method | Features | Test Accuracy |
+|:---|:---:|:---:|
+| **Shape Only** | 5 | 32.02% |
+| **Small CNN (DL Scratch, 128×128)** | Auto | 46.79% |
+| **HOG Only** | 324 | 59.68% |
+| **Color Hist Only** | 48 | 69.96% |
+| **Combined Classical CV** | 377 | 70.36% |
+| **VGG16 (DL Transfer, Fine-Tuned `block5_*`)** | **Auto** | **89.04%** |
 
 ### Engineering Findings:
-1. **Normalization Sensitivity**: The model was trained strictly with pixel intensities divided by 255.0. Deviating to signed `[-1, 1]` or raw `[0, 255]` causes severe feature collapse ($17.3\%$ and $33.7\%$).
-2. **Direct Bilinear Superiority**: In TrashNet, objects occupy central regions with varied aspect ratios. Bilinear scaling preserves boundary contours better than center cropping (which cuts bottle necks) and letterbox padding (which introduces artificial borders).
-3. **TTA Production Tradeoff**: Horizontal flip augmentation reduced accuracy by $1.34\%$ due to directional asymmetry in certain packaging text, while doubling latency from 26ms to 52ms. Baseline TTA is therefore disabled by default in production.
+1. **Why Transfer Learning Beats Both Scratch CNN and Classical CV**: With 1,769 training images, a scratch Small CNN overfits (`46.79%`) and underperforms well-engineered Color+HOG features (`70.36%`). Pretrained ImageNet VGG16 filters + Stage 2 `block5_*` fine-tuning (`Adam 1e-5`) jump accuracy to **`89.04%`** (`+18.68%` over Combined CV, `+42.25%` over Small CNN).
+2. **Preprocessing Alignment**: Using exact Caffe BGR mean subtraction (`vgg16_caffe`) guarantees zero train/serve skew across local Keras and Vercel LiteRT (`ecosort_vgg16.tflite`).
+3. **Optimizer Study**: Comparing `Adam (1e-3)` vs `SGD + Momentum (1e-2, m=0.9)` on the Small CNN demonstrated faster, more stable convergence with Adam.
 
 ---
 

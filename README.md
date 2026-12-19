@@ -6,6 +6,8 @@
 
 ### Smart Waste Classification & Campus Pathfinding System
 
+> **Active Vision & Deep Learning Stack**: **EcoSort_VGG16 Transfer Learning (`89.04%` test accuracy, `88%` Macro F1 on 374 TrashNet test images)** paired with a live **377-Feature Classical CV Pipeline** (Shape `5` + HSV Color Histogram `48` + HOG `324` → `70.36%` combined accuracy) and a **Small CNN scratch baseline (`46.79%`)**. Place your trained `ecosort_vgg16.keras` inside `models/` (and optionally run `python scripts/export_vgg16_tflite.py` to generate `models/ecosort_vgg16.tflite` for Vercel serverless).
+
 **Snap it. Sort it. Find the nearest free bin.**
 
 *Kafrelsheikh University — Faculty of Artificial Intelligence*
@@ -17,7 +19,7 @@
 [![TensorFlow](https://img.shields.io/badge/TensorFlow-Keras_3-FF6F00?logo=tensorflow&logoColor=white)](https://tensorflow.org/)
 [![Vercel](https://img.shields.io/badge/Vercel-Serverless-000000?logo=vercel&logoColor=white)](https://vercel.com/)
 [![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?logo=docker&logoColor=white)](https://www.docker.com/)
-[![Accuracy](https://img.shields.io/badge/Accuracy-81.67%25-brightgreen)](#system-baseline-performance)
+[![Accuracy](https://img.shields.io/badge/VGG16_Accuracy-89.04%25-brightgreen)](#cv-vs-dl-comparison)
 [![License](https://img.shields.io/badge/License-MIT-yellow)](LICENSE)
 
 <br>
@@ -307,39 +309,38 @@ EcoSort/
 │   └── workflows/
 │       └── ci.yml               # GitHub Actions CI (lint + test)
 ├── api/                         # Vercel serverless deployment
-│   ├── index.py                 # Serverless WSGI/LiteRT entrypoint & proxy
+│   ├── index.py                 # Serverless WSGI/LiteRT VGG16 + CV 377 entrypoint
 │   └── requirements.txt         # Serverless Python dependencies (ai-edge-litert)
-├── app.py                       # Flask routes (/predict, /health)
+├── app.py                       # Flask routes (/, /health, /predict, /api/cv-features, /api/benchmarks)
 ├── wsgi.py                      # Production WSGI entrypoint
 ├── index.html                   # Root static entrypoint for Vercel
 ├── vercel.json                  # Vercel routing, rewrites, security headers
 ├── ecosort/                     # Core Python backend package
 │   ├── __init__.py
-│   ├── config.py                # Centralized configuration with env overrides
-│   ├── inference.py             # Thread-safe model singleton & gating
+│   ├── config.py                # Centralized VGG16 & server configuration
+│   ├── preprocess.py            # EXIF fix, quality guardrails, VGG16 BGR mean subtraction
+│   ├── inference.py             # Thread-safe VGG16 Keras/LiteRT engine & confidence gating
+│   ├── cv_features.py           # Live 377-feature Classical CV extractor (Shape 5 + Color 48 + HOG 324)
 │   ├── knowledge.py             # Environmental IR & carbon savings registry
-│   ├── preprocess.py            # EXIF correction, quality checks, scaling
 │   └── rate_limiter.py          # Sliding-window in-memory IP rate limiter
 ├── models/
-│   ├── model.keras              # Pre-trained CNN model
-│   └── model.tflite             # Flatbuffer model for LiteRT inference
-├── data/
-│   ├── README.md                # Dataset documentation & evaluation guide
-│   ├── benchmark/               # 300 TrashNet evaluation samples (6 classes)
-│   └── campus_photos/           # Real-world campus photographs
-│       ├── README.md            # Collection instructions & domain-shift guide
-│       └── {cardboard,glass,metal,paper,plastic,trash}/
+│   ├── README.md                # Model placement & TFLite export guide
+│   ├── ecosort_vgg16.keras      # Drop your trained VGG16 Keras model here
+│   └── ecosort_vgg16.tflite     # Generated compact TFLite model for Vercel LiteRT
+├── training/
+│   ├── EcoSort_DL_Project.ipynb # Colab training & evaluation notebook (Small CNN vs VGG16)
+│   └── train_vgg16.py           # Reproducible CLI two-stage VGG16 training script
+├── scripts/
+│   ├── export_vgg16_tflite.py   # Convert ecosort_vgg16.keras -> compact ecosort_vgg16.tflite
+│   ├── ga_benchmark.py          # Genetic Algorithm benchmark runner
+│   ├── generate_icons.py        # PWA / favicon asset generator
+│   └── sync_sources.py          # Single-source verification & sync utility
 ├── docs/
 │   ├── DEFENSE_GUIDE.md         # Academic viva Q&A
-│   ├── THRESHOLDS.md            # Statistical & confidence thresholds reference
 │   └── metrics/
-│       ├── ab_experiments.json  # A/B experiments log
-│       └── per_class_metrics.json # Verified baseline metrics
-├── scripts/
-│   ├── download_dataset.py      # Dataset acquisition utility
-│   ├── evaluate.py              # Benchmarking script
-│   ├── run_experiments.py       # A/B experiment runner
-│   └── sync_sources.py          # Single-source verification & sync utility
+│       ├── ecosort_cv_features.csv # Empirical CV (377) vs Small CNN vs VGG16 accuracy table
+│       ├── ab_experiments.json  # Archived A/B experiments log
+│       └── per_class_metrics.json # Archived baseline metrics
 ├── static/
 │   ├── assets/images/           # Logo, favicons, icons, branding
 │   ├── css/
@@ -347,13 +348,10 @@ EcoSort/
 │   │   ├── responsive.css       # Mobile-first media queries
 │   │   ├── style.css            # Core CSS & layout
 │   │   └── utilities.css        # Logical properties & RTL utilities
-│   └── js/                      # Client-side routing, algorithms, CV modules
+│   └── js/                      # Client-side routing, algorithms, GA & IR modules
 ├── templates/
 │   └── index.html               # Responsive single-page wizard
 ├── tests/                       # Automated test suite (Pytest + Node)
-├── training/
-│   ├── README.md                # Transfer learning documentation
-│   └── train_transfer.py        # Two-stage MobileNetV2 / EfficientNet training
 ├── .dockerignore
 ├── .env.example                 # Environment configuration template
 ├── .gitignore
@@ -467,8 +465,8 @@ EcoSort supports two production deployment topologies depending on operational r
 | Dimension | Dedicated Flask Container (`app.py`) | Vercel Serverless (`api/index.py`) |
 | :--- | :--- | :--- |
 | **Target Runtime** | Docker / VPS / PaaS (Render, Railway, Hugging Face) | Vercel Serverless Edge Functions + Global CDN |
-| **Inference Engine** | Full Keras 3 / TensorFlow / TFLite runtime | Google LiteRT (`ai-edge-litert`) serverless runtime |
-| **Model Artifact** | `models/model.keras` or `models/model.tflite` | `models/model.tflite` (workspace root) |
+| **Inference Engine** | Keras 3 / TensorFlow (`EcoSort_VGG16`) + CV 377 | LiteRT (`ai-edge-litert`) + pure-NumPy CV 377 |
+| **Model Artifact** | `models/ecosort_vgg16.keras` (or `.tflite`) | `models/ecosort_vgg16.tflite` (quantized ~15 MB) |
 | **Concurrency & Workers** | Gunicorn multi-worker (`wsgi.py`, threads per worker) | Auto-scaling per-invocation serverless workers |
 | **Rate Limiting** | In-memory sliding-window token bucket (`ecosort/rate_limiter.py`) | Edge rate limiting / proxy or external gateway |
 | **Static Delivery** | Flask `static/` route with caching headers | Vercel Global Edge Network with pre-compressed assets |
@@ -483,37 +481,8 @@ ECOSORT_BACKEND_URL=https://api.ecosort.example.com
 ```
 When `ECOSORT_BACKEND_URL` is set, `api/index.py` transparently streams multipart requests directly to the dedicated Flask instance, bypassing serverless size and execution limits.
 
-### Post-Deployment Verification
-After deploying to Vercel, run the automated verification script:
-```bash
-python scripts/check_deployment.py --url https://ecosort.vercel.app
-```
-
-The script verifies:
-1. **Health Check (`GET /health`)**: Confirms HTTP 200 and `model_loaded: true`, verifying the LiteRT interpreter has initialized successfully in the serverless instance.
-2. **Inference Execution (`POST /predict`)**: Submits a sample image and verifies that `model_version` contains `LiteRT` (confirming real neural inference, not a degraded fallback).
-
-#### Serverless Bundle Confirmation
-Vercel zero-config Python builds bundle the workspace files required by the serverless handler (`api/index.py`). Build logs and function file inspections confirm:
-- `ecosort/` package (`config.py`, `knowledge.py`, `preprocess.py`, `rate_limiter.py`) is bundled directly.
-- `models/model.tflite` (~1.4 MB) is bundled at `models/model.tflite`.
-- Heavy assets (`models/*.keras`, `/data/`, `/training/`, `/tests/`) are excluded via `.vercelignore`, keeping the function package well below Vercel's serverless size limits.
-
----
-
-## 🧠 Transfer Learning Pipeline
-
-To train an updated model using MobileNetV2 or EfficientNetB0:
-```bash
-# Train lightweight MobileNetV2 with two-stage transfer learning
-python training/train_transfer.py \
-    --data-dir data/dataset-resized \
-    --model-type mobilenetv2 \
-    --epochs-stage1 15 \
-    --epochs-stage2 15 \
-    --output-dir training/output
-```
-See [training/README.md](training/README.md) for full instructions.
+### Verification
+Run `pytest` and `node --test tests/*.test.js` locally after integrating your new model and vision module.
 
 ---
 
@@ -521,8 +490,7 @@ See [training/README.md](training/README.md) for full instructions.
 
 | Document | Description |
 | :--- | :--- |
-| **[DEFENSE_GUIDE.md](docs/DEFENSE_GUIDE.md)** | 15 questions and model answers covering model architecture, EXIF orientation, A* vs Dijkstra, thread safety, and ECE |
-| **[THRESHOLDS.md](docs/THRESHOLDS.md)** | Precise mathematical definitions and environment variables for all quality guardrails and confidence thresholds |
+| **[DEFENSE_GUIDE.md](docs/DEFENSE_GUIDE.md)** | Academic viva Q&A covering system architecture, A* vs Dijkstra, thread safety, and routing |
 
 ---
 

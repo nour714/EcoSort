@@ -1,0 +1,177 @@
+{
+  "trials": 30,
+  "generations": 80,
+  "tsp_12_faculties": {
+    "random_mean_m": 6271.8,
+    "greedy_nn_m": 4061,
+    "ga_tournament": {
+      "mean_m": 3295.7,
+      "std_m": 66.6,
+      "best_m": 3234,
+      "mean_exec_ms": 5.46,
+      "best_tour": [
+        "gate",
+        "sci",
+        "agri",
+        "pharmacy",
+        "medicine",
+        "admin",
+        "restaurant",
+        "library",
+        "sports",
+        "fci",
+        "ai",
+        "eng",
+        "gate"
+      ]
+    },
+    "ga_roulette": {
+      "mean_m": 3507.0,
+      "std_m": 182.7,
+      "best_m": 3234,
+      "mean_exec_ms": 6.02,
+      "best_tour": [
+        "gate",
+        "eng",
+        "ai",
+        "fci",
+        "sports",
+        "library",
+        "restaurant",
+        "admin",
+        "medicine",
+        "pharmacy",
+        "agri",
+        "sci",
+        "gate"
+      ]
+    }
+  },
+  "binary_bin_placement": [
+    {
+      "k": 1,
+      "gaMeanWalk": 348.7,
+      "gaBestWalk": 348.7,
+      "randomMeanWalk": 476.5,
+      "bestNodes": [
+        "Central Cafeteria & Services"
+      ],
+      "bestChromosome": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "k": 2,
+      "gaMeanWalk": 254.3,
+      "gaBestWalk": 254.2,
+      "randomMeanWalk": 326.5,
+      "bestNodes": [
+        "Faculty of Engineering",
+        "Faculty of Pharmacy"
+      ],
+      "bestChromosome": [
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "k": 3,
+      "gaMeanWalk": 192.8,
+      "gaBestWalk": 191.3,
+      "randomMeanWalk": 250.1,
+      "bestNodes": [
+        "Faculty of Computers & Information",
+        "Faculty of Science",
+        "Central Cafeteria & Services"
+      ],
+      "bestChromosome": [
+        0,
+        0,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "k": 4,
+      "gaMeanWalk": 158.1,
+      "gaBestWalk": 157.5,
+      "randomMeanWalk": 198.5,
+      "bestNodes": [
+        "Faculty of Computers & Information",
+        "Faculty of Science",
+        "Central Cafeteria & Services",
+        "Faculty of Medicine"
+      ],
+      "bestChromosome": [
+        0,
+        0,
+        1,
+        0,
+        1,
+        1,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "k": 5,
+      "gaMeanWalk": 126.1,
+      "gaBestWalk": 125.5,
+      "randomMeanWalk": 159.9,
+      "bestNodes": [
+        "Main Campus Gate",
+        "Faculty of Computers & Information",
+        "Faculty of Science",
+        "Central Cafeteria & Services",
+        "Faculty of Medicine"
+      ],
+      "bestChromosome": [
+        1,
+        0,
+        1,
+        0,
+        1,
+        1,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

@@ -1,0 +1,232 @@
+{
+  "samples_total": 90,
+  "samples_per_class": 15,
+  "cv2_version": "4.12.0",
+  "total_runtime_sec": 79.09,
+  "matrix": {
+    "clean": {
+      "raw": {
+        "correct": 71,
+        "total": 90,
+        "accuracy_pct": 78.89,
+        "mean_confidence_pct": 70.1,
+        "mean_laplacian_sharpness": 568.7,
+        "mean_contrast_std": 47.8,
+        "avg_ms_per_image": 33.42
+      },
+      "gamma": {
+        "correct": 64,
+        "total": 90,
+        "accuracy_pct": 71.11,
+        "mean_confidence_pct": 67.11,
+        "mean_laplacian_sharpness": 515.3,
+        "mean_contrast_std": 44.5,
+        "avg_ms_per_image": 34.67
+      },
+      "clahe": {
+        "correct": 62,
+        "total": 90,
+        "accuracy_pct": 68.89,
+        "mean_confidence_pct": 69.56,
+        "mean_laplacian_sharpness": 1124.5,
+        "mean_contrast_std": 50.4,
+        "avg_ms_per_image": 36.71
+      },
+      "denoise": {
+        "correct": 71,
+        "total": 90,
+        "accuracy_pct": 78.89,
+        "mean_confidence_pct": 69.96,
+        "mean_laplacian_sharpness": 497.8,
+        "mean_contrast_std": 47.6,
+        "avg_ms_per_image": 35.42
+      },
+      "sharpen": {
+        "correct": 70,
+        "total": 90,
+        "accuracy_pct": 77.78,
+        "mean_confidence_pct": 70.92,
+        "mean_laplacian_sharpness": 1476.3,
+        "mean_contrast_std": 49.3,
+        "avg_ms_per_image": 35.51
+      },
+      "auto": {
+        "correct": 71,
+        "total": 90,
+        "accuracy_pct": 78.89,
+        "mean_confidence_pct": 69.75,
+        "mean_laplacian_sharpness": 567.9,
+        "mean_contrast_std": 48.2,
+        "avg_ms_per_image": 36.74
+      }
+    },
+    "dark": {
+      "raw": {
+        "correct": 17,
+        "total": 90,
+        "accuracy_pct": 18.89,
+        "mean_confidence_pct": 82.05,
+        "mean_laplacian_sharpness": 607.3,
+        "mean_contrast_std": 54.1,
+        "avg_ms_per_image": 28.73
+      },
+      "gamma": {
+        "correct": 35,
+        "total": 90,
+        "accuracy_pct": 38.89,
+        "mean_confidence_pct": 79.63,
+        "mean_laplacian_sharpness": 652.8,
+        "mean_contrast_std": 54.4,
+        "avg_ms_per_image": 37.31
+      },
+      "clahe": {
+        "correct": 21,
+        "total": 90,
+        "accuracy_pct": 23.33,
+        "mean_confidence_pct": 74.61,
+        "mean_laplacian_sharpness": 1035.4,
+        "mean_contrast_std": 53.6,
+        "avg_ms_per_image": 38.01
+      },
+      "denoise": {
+        "correct": 16,
+        "total": 90,
+        "accuracy_pct": 17.78,
+        "mean_confidence_pct": 82.03,
+        "mean_laplacian_sharpness": 544.1,
+        "mean_contrast_std": 54.0,
+        "avg_ms_per_image": 35.9
+      },
+      "sharpen": {
+        "correct": 17,
+        "total": 90,
+        "accuracy_pct": 18.89,
+        "mean_confidence_pct": 82.54,
+        "mean_laplacian_sharpness": 1389.4,
+        "mean_contrast_std": 55.2,
+        "avg_ms_per_image": 36.56
+      },
+      "auto": {
+        "correct": 34,
+        "total": 90,
+        "accuracy_pct": 37.78,
+        "mean_confidence_pct": 80.44,
+        "mean_laplacian_sharpness": 730.8,
+        "mean_contrast_std": 54.6,
+        "avg_ms_per_image": 36.6
+      }
+    },
+    "blur": {
+      "raw": {
+        "correct": 63,
+        "total": 90,
+        "accuracy_pct": 70.0,
+        "mean_confidence_pct": 65.7,
+        "mean_laplacian_sharpness": 19.2,
+        "mean_contrast_std": 46.0,
+        "avg_ms_per_image": 30.89
+      },
+      "gamma": {
+        "correct": 56,
+        "total": 90,
+        "accuracy_pct": 62.22,
+        "mean_confidence_pct": 63.13,
+        "mean_laplacian_sharpness": 17.4,
+        "mean_contrast_std": 42.7,
+        "avg_ms_per_image": 35.36
+      },
+      "clahe": {
+        "correct": 66,
+        "total": 90,
+        "accuracy_pct": 73.33,
+        "mean_confidence_pct": 67.15,
+        "mean_laplacian_sharpness": 57.0,
+        "mean_contrast_std": 50.2,
+        "avg_ms_per_image": 36.11
+      },
+      "denoise": {
+        "correct": 63,
+        "total": 90,
+        "accuracy_pct": 70.0,
+        "mean_confidence_pct": 65.54,
+        "mean_laplacian_sharpness": 17.4,
+        "mean_contrast_std": 46.0,
+        "avg_ms_per_image": 36.12
+      },
+      "sharpen": {
+        "correct": 65,
+        "total": 90,
+        "accuracy_pct": 72.22,
+        "mean_confidence_pct": 66.23,
+        "mean_laplacian_sharpness": 26.2,
+        "mean_contrast_std": 46.2,
+        "avg_ms_per_image": 34.86
+      },
+      "auto": {
+        "correct": 69,
+        "total": 90,
+        "accuracy_pct": 76.67,
+        "mean_confidence_pct": 67.88,
+        "mean_laplacian_sharpness": 57.6,
+        "mean_contrast_std": 49.2,
+        "avg_ms_per_image": 37.72
+      }
+    },
+    "noisy": {
+      "raw": {
+        "correct": 68,
+        "total": 90,
+        "accuracy_pct": 75.56,
+        "mean_confidence_pct": 68.17,
+        "mean_laplacian_sharpness": 1990.9,
+        "mean_contrast_std": 50.3,
+        "avg_ms_per_image": 31.57
+      },
+      "gamma": {
+        "correct": 58,
+        "total": 90,
+        "accuracy_pct": 64.44,
+        "mean_confidence_pct": 64.97,
+        "mean_laplacian_sharpness": 1741.7,
+        "mean_contrast_std": 47.1,
+        "avg_ms_per_image": 38.63
+      },
+      "clahe": {
+        "correct": 45,
+        "total": 90,
+        "accuracy_pct": 50.0,
+        "mean_confidence_pct": 64.2,
+        "mean_laplacian_sharpness": 8317.2,
+        "mean_contrast_std": 54.9,
+        "avg_ms_per_image": 41.03
+      },
+      "denoise": {
+        "correct": 68,
+        "total": 90,
+        "accuracy_pct": 75.56,
+        "mean_confidence_pct": 68.46,
+        "mean_laplacian_sharpness": 1085.9,
+        "mean_contrast_std": 48.6,
+        "avg_ms_per_image": 39.22
+      },
+      "sharpen": {
+        "correct": 65,
+        "total": 90,
+        "accuracy_pct": 72.22,
+        "mean_confidence_pct": 66.41,
+        "mean_laplacian_sharpness": 5644.7,
+        "mean_contrast_std": 55.5,
+        "avg_ms_per_image": 39.23
+      },
+      "auto": {
+        "correct": 68,
+        "total": 90,
+        "accuracy_pct": 75.56,
+        "mean_confidence_pct": 68.46,
+        "mean_laplacian_sharpness": 1085.9,
+        "mean_contrast_std": 48.6,
+        "avg_ms_per_image": 39.11
+      }
+    }
+  }
+}

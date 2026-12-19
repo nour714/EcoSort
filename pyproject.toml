@@ -15,6 +15,7 @@ exclude = [
     ".venv",
     "__pycache__",
     "data",
+    "*.ipynb",
 ]
 
 [tool.ruff.lint]

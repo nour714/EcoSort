@@ -138,23 +138,20 @@
         <!-- منبّه القارئات الصوتية عند الانتقال بين الخطوات -->
         <div id="step-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
 
-        <!-- ==================== الخطوة 1: فحص وتحديد نوع المخلفات (Start & Inspect) ==================== -->
+        <!-- ==================== الخطوة 1: الفحص الذكي والتعرف البصري (VGG16 + CV 377) ==================== -->
         <section class="wizard-step active" id="wizard-step-1" aria-labelledby="step-1-title" role="tabpanel">
-            
-            <!-- عنوان الخطوة 1 لقارئات الشاشة والوصولية -->
+
             <h2 id="step-1-title" class="sr-only" data-i18n="step1NavTitle">الفحص والتصنيف</h2>
 
-
-            <!-- تخطيط الفحص: عمودان على الديسكتوب وعمود واحد على الموبايل -->
             <div class="scan-desktop-layout">
-                
-                <!-- العمود الأيسر: منطقة التصوير ورفع الصور -->
+
+                <!-- العمود الأيسر: منطقة التصوير ورفع الصور + الاختيار اليدوي السريع -->
                 <div class="scan-col-viewfinder">
                     <div class="scan-method-card cv-upload-box">
                         <div class="cv-header-row">
                             <div class="scan-method-badge">
                                 <svg width="14" height="14" aria-hidden="true"><use href="#icon-sparkles"></use></svg>
-                                <span id="cv-badge-text" data-i18n="cvBadge">التعرف البصري والذكاء الاصطناعي</span>
+                                <span id="cv-badge-text" data-i18n="cvBadge">التعرف البصري والذكاء الاصطناعي (VGG16 • 89.04%)</span>
                             </div>
                         </div>
 
@@ -170,7 +167,6 @@
                             </button>
                         </div>
 
-                        <!-- مدخلات الملفات الخفية -->
                         <input type="file" id="waste-image-input" accept="image/*" class="hidden" aria-label="رفع صورة مخلفات من الجهاز">
                         <input type="file" id="waste-camera-input" accept="image/*" capture="environment" class="hidden" aria-label="التقاط صورة بالكاميرا">
 
@@ -184,7 +180,6 @@
                                 <span class="corner bottom-left"></span>
                             </div>
 
-                            <!-- حالة البداية / إرشادات الإفلات -->
                             <div class="cv-upload-placeholder" id="cv-upload-placeholder">
                                 <div class="upload-icon-circle">
                                     <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
@@ -198,7 +193,7 @@
                                 <video id="cv-camera-video" playsinline autoplay muted></video>
                                 <div class="cv-camera-guide-badge" id="cv-camera-guide-badge">
                                     <svg width="14" height="14" aria-hidden="true"><use href="#icon-target"></use></svg>
-                                    <span id="cv-camera-guide-text" data-i18n="cameraGuideTip">قرّب الكاميرا وضع قطعة المخلفات داخل المربع لدقة فائقة وسريعة 🎯</span>
+                                    <span id="cv-camera-guide-text" data-i18n="cameraGuideTip">قرّب الكاميرا وضع قطعة المخلفات داخل المربع لدقة فائقة وسريعة</span>
                                 </div>
                                 <div class="cv-camera-reticle" aria-hidden="true">
                                     <span class="cv-camera-reticle-corners"></span>
@@ -219,11 +214,11 @@
                                 </div>
                             </div>
 
-                            <!-- معاينة الصورة المفحوصة بعد الرفع -->
+                            <!-- معاينة الصورة المرفوعة -->
                             <div class="cv-image-preview-container hidden" id="cv-image-preview-container">
                                 <img id="cv-uploaded-image" alt="معاينة الصورة المرفوعة">
                                 <div class="cv-preview-badge">
-                                    <span class="text-xs text-emerald-700 font-bold" id="cv-preview-status-text" data-i18n="previewStatus">تم الاستدلال بنجاح عبر الذكاء الاصطناعي &check;</span>
+                                    <span class="text-xs text-emerald-700 font-bold" id="cv-preview-status-text" data-i18n="previewStatus">تم الاستدلال بنجاح عبر VGG16 &check;</span>
                                 </div>
                                 <div class="cv-preview-actions">
                                     <button type="button" class="btn btn-outline-sm" id="btn-rescan-camera">
@@ -241,12 +236,33 @@
                                 </div>
                             </div>
                         </div>
+
+                        <!-- اختيار يدوي سريع للخامة -->
+                        <div class="manual-quick-section mt-4">
+                            <div class="manual-override-row">
+                                <label for="manual-waste-selector" class="text-xs text-gray-600 font-bold" id="manual-select-label" data-i18n="manualSelectPrompt">أو اختر الخامة يدوياً مباشرة:</label>
+                                <select id="manual-waste-selector" class="manual-waste-select" aria-label="اختيار نوع المخلفات يدوياً">
+                                    <option value="">-- اختر نوع الخامة --</option>
+                                    <option value="generic_plastic">بلاستيك وبوليمرات عامة (Plastic)</option>
+                                    <option value="pet_bottle">زجاجة بلاستيك مياه (PET)</option>
+                                    <option value="hdpe_container">عبوة بلاستيك مقوى (HDPE)</option>
+                                    <option value="alu_can">علبة كانز معدن (Can)</option>
+                                    <option value="cardboard_box">كرتون وأوراق تغليف (Cardboard)</option>
+                                    <option value="paper_sheet">أوراق ومستندات دراسية (Paper)</option>
+                                    <option value="glass_bottle">زجاجات وعبوات زجاجية (Glass)</option>
+                                    <option value="organic_food">مخلفات طعام عضوية</option>
+                                    <option value="e_waste">نفايات إلكترونية وبطاريات</option>
+                                    <option value="mixed_trash">مخلفات عامة ومختلطة (Trash)</option>
+                                </select>
+                            </div>
+                            <div class="manual-material-grid mt-3" id="manual-material-grid" role="group" aria-label="اختيار سريع لنوع المخلفات"></div>
+                        </div>
                     </div>
                 </div>
 
-                <!-- العمود الأيمن: نتائج الفحص والقرار والتحذيرات ودليل التدوير -->
+                <!-- العمود الأيمن: نتائج الفحص ودليل التدوير ومختبر المقارنة الأكاديمي -->
                 <div class="scan-col-result">
-                    
+
                     <!-- 1. رسالة الانتظار قبل الفحص -->
                     <div class="awaiting-scan-notice" id="awaiting-scan-notice">
                         <div class="awaiting-scan-icon">
@@ -254,11 +270,11 @@
                         </div>
                         <div class="awaiting-scan-text">
                             <h3 id="awaiting-scan-title" data-i18n="awaitingTitle">في انتظار التقاط أو رفع صورة للمخلفات</h3>
-                            <p id="awaiting-scan-desc" data-i18n="awaitingDesc">التقط صورة بكاميرا جهازك أو ارفع صورة لقطعة المخلفات ليتم فحصها بصرياً وتحديد نوعها وإرشادات تدويرها وأقرب حاوية ملائمة.</p>
+                            <p id="awaiting-scan-desc" data-i18n="awaitingDesc">التقط صورة بكاميرا جهازك أو ارفع صورة لفحصها عبر موديل VGG16 ومختبر الرؤية الكلاسيكية (377 ميزة)، أو اختر الخامة يدوياً.</p>
                         </div>
                     </div>
 
-                    <!-- 2. بطاقة التحميل الهيكلي (Skeleton Loader) أثناء معالجة الصورة -->
+                    <!-- 2. بطاقة التحميل الهيكلي -->
                     <article class="card result-skeleton-card hidden" id="card-inspection-skeleton" aria-hidden="true">
                         <div class="skeleton-header">
                             <div class="skeleton-bar skeleton-title-bar"></div>
@@ -275,17 +291,17 @@
                         </div>
                         <div class="skeleton-status-row">
                             <span class="sim-pulse-dot"></span>
-                            <span id="skeleton-status-text" data-i18n="analyzingPhoto">جاري تحليل الصورة بواسطة الذكاء الاصطناعي...</span>
+                            <span id="skeleton-status-text" data-i18n="analyzingPhoto">جاري تحليل الصورة عبر VGG16 Transfer Learning...</span>
                         </div>
                     </article>
 
-                    <!-- 3. بطاقة الخطأ عند فشل الاتصال أو معالجة الصورة -->
+                    <!-- 3. بطاقة الخطأ عند تعذّر التصنيف -->
                     <article class="card result-error-card hidden" id="card-inspection-error" role="alert">
                         <div class="error-card-body">
                             <svg class="error-icon" width="32" height="32" aria-hidden="true"><use href="#icon-alert-triangle"></use></svg>
                             <div class="error-card-content">
                                 <h3 id="scan-error-title" data-i18n="scanErrorTitle">تعذّر فحص الصورة</h3>
-                                <p id="scan-error-desc" data-i18n="scanErrorDesc">حدث خطأ أثناء معالجة الصورة أو الاتصال بالخادم. يرجى المحاولة مرة أخرى.</p>
+                                <p id="scan-error-desc" data-i18n="scanErrorDesc">حدث خطأ أثناء معالجة الصورة أو أن ملف أوزان الموديل غير محمّل بعد. يمكنك فحص الـ 377 ميزة كلاسيكية أو اختيار الخامة يدوياً.</p>
                             </div>
                             <button type="button" class="btn btn-outline-sm" id="btn-scan-error-retry">
                                 <span data-i18n="btnRetry">إعادة المحاولة</span>
@@ -295,15 +311,14 @@
 
                     <!-- 4. بطاقة نتيجة الفحص ودليل المعالجة (Decision-First Result Card) -->
                     <article class="card result-inspection-card hidden" id="card-inspection-result" aria-live="polite">
-                        
+
                         <!-- شريط قرار الثقة (Confident / Uncertain / Rejected) -->
                         <div id="cv-decision-banner" class="decision-banner" role="alert">
                             <div class="decision-banner-icon" id="cv-decision-banner-icon" aria-hidden="true">🎯</div>
                             <div class="decision-banner-body">
-                                <strong id="cv-decision-banner-title">تصنيف مؤكد من الذكاء الاصطناعي</strong>
+                                <strong id="cv-decision-banner-title">تصنيف مؤكد من VGG16</strong>
                                 <p id="cv-decision-banner-desc">تم التعرف على نوع الخامة بنسبة ثقة عالية وهامش أمان كافٍ.</p>
-                                
-                                <!-- أزرار تأكيد الخيارات البديلة عند عدم التأكد (Uncertain State Candidate Chips) -->
+
                                 <div id="cv-candidate-chips-container" class="candidate-chips-container hidden">
                                     <span class="candidate-prompt" id="cv-candidate-prompt" data-i18n="candidatePrompt">هل هذه القطعة {material}؟ اضغط للتأكيد:</span>
                                     <div class="candidate-chips-grid" id="cv-candidate-chips-grid"></div>
@@ -327,7 +342,7 @@
                             <ul id="cv-quality-warnings-list" class="quality-warnings-list"></ul>
                         </div>
 
-                        <!-- صندوق نصائح التصوير عند عدم التأكد أو الرفض -->
+                        <!-- صندوق نصائح التصوير -->
                         <div id="cv-photo-advice-box" class="photo-advice-box hidden">
                             <div class="photo-advice-title" id="cv-photo-advice-title">
                                 <svg width="16" height="16" aria-hidden="true"><use href="#icon-lightbulb"></use></svg>
@@ -340,10 +355,7 @@
                             </ul>
                         </div>
 
-                        <!-- تفاصيل النتيجة ودليل الفرز (يتم إخفاؤه عند الرفض لتجنب إعطاء بيانات خاطئة B2) -->
                         <div class="card-body" id="cv-result-content-body">
-                            
-                            <!-- الرأس: اسم الخامة والحاوية المستهدفة -->
                             <div class="detection-top-row">
                                 <div class="detected-material-meta">
                                     <span class="text-xs text-gray-500 font-bold" id="cv-detected-material-label" data-i18n="detectedMatLabel">الخامة المكتشفة:</span>
@@ -356,49 +368,15 @@
                                 </div>
                             </div>
 
-                            <!-- التعديل اليدوي للخامة -->
-                            <div class="manual-override-row">
-                                <label for="manual-waste-selector" class="text-xs text-gray-500 font-bold" id="manual-select-label" data-i18n="manualSelectPrompt">تعديل الخامة يدوياً إذا لزم الأمر:</label>
-                                <select id="manual-waste-selector" class="manual-waste-select" aria-label="تعديل نوع المخلفات يدوياً">
-                                    <option value="generic_plastic">بلاستيك وبوليمرات عامة (Plastic)</option>
-                                    <option value="pet_bottle">زجاجة بلاستيك مياه (PET)</option>
-                                    <option value="hdpe_container">عبوة بلاستيك مقوى (HDPE)</option>
-                                    <option value="alu_can">علبة كانز معدن (Can)</option>
-                                    <option value="cardboard_box">كرتون وأوراق تغليف (Cardboard)</option>
-                                    <option value="paper_sheet">أوراق ومستندات دراسية (Paper)</option>
-                                    <option value="glass_bottle">زجاجات وعبوات زجاجية (Glass)</option>
-                                    <option value="organic_food">مخلفات طعام عضوية</option>
-                                    <option value="e_waste">نفايات إلكترونية وبطاريات</option>
-                                    <option value="mixed_trash">مخلفات عامة ومختلطة (Trash)</option>
-                                </select>
-                            </div>
-
-                            <!-- وصف الملمس والخصائص -->
                             <div class="texture-box mt-3">
                                 <div class="text-xs font-bold text-gray-800 mb-1" id="cv-texture-label" data-i18n="textureLabel">وصف الملمس والخصائص البصرية:</div>
-                                <p class="text-xs text-slate-700 font-medium leading-relaxed" id="cv-texture-description">
-                                    سطح أملس شديد الشفافية، مرونة جيدة، قاع مقعر مع نقطة حقن دائرية مميزة، خفيف الوزن.
-                                </p>
+                                <p class="text-xs text-slate-700 font-medium leading-relaxed" id="cv-texture-description"></p>
                             </div>
 
-                            <!-- خطوات التجهيز الصحيح ومؤشرات توفير الكربون -->
                             <div class="ir-details-split mt-3">
                                 <div class="handling-steps-col">
                                     <div class="text-xs font-bold text-gray-800 mb-2" id="ir-handling-label" data-i18n="handlingLabel">الطريقة الصحيحة لإعداد المادة للتدوير:</div>
-                                    <ul class="ir-handling-list" id="ir-handling-steps">
-                                        <li class="handling-step-item">
-                                            <span class="step-num">1</span>
-                                            <span class="step-text">تفريغ أي سوائل متبقية وشطف العبوة بالماء سريعاً.</span>
-                                        </li>
-                                        <li class="handling-step-item">
-                                            <span class="step-num">2</span>
-                                            <span class="step-text">نزع الغطاء البلاستيكي وحلقة العنق.</span>
-                                        </li>
-                                        <li class="handling-step-item">
-                                            <span class="step-num">3</span>
-                                            <span class="step-text">ضغط الزجاجة لتفريغ الهواء وتقليص حجمها بنسبة 70%.</span>
-                                        </li>
-                                    </ul>
+                                    <ul class="ir-handling-list" id="ir-handling-steps"></ul>
                                 </div>
 
                                 <div class="impact-metrics-col">
@@ -419,42 +397,8 @@
                                     </p>
                                 </div>
                             </div>
-
-                            <!-- قائمة قابلة للطي للتفاصيل التقنية (B4: Developer jargon kept collapsed for defense panel) -->
-                            <details class="tech-details-disclosure mt-3" id="cv-tech-details-disclosure">
-                                <summary class="tech-details-summary">
-                                    <svg width="16" height="16" aria-hidden="true"><use href="#icon-info"></use></svg>
-                                    <span data-i18n="techPanelTitle">التفاصيل التقنية للنموذج (لجنة المناقشة)</span>
-                                    <svg class="chevron-icon" width="16" height="16" aria-hidden="true"><use href="#icon-chevron-down"></use></svg>
-                                </summary>
-                                <div class="tech-details-body">
-                                    <div class="tech-meta-row">
-                                        <span><strong data-i18n="techModelName">النموذج:</strong> <span id="cv-active-model-tag">EcoSort Neural Model</span></span>
-                                        <span><strong data-i18n="techInferenceTime">زمن الاستدلال:</strong> <span id="cv-inference-latency">-- ms</span></span>
-                                    </div>
-                                    <div class="confidence-box mt-2">
-                                        <div class="flex justify-between text-xs font-bold text-gray-700 mb-1">
-                                            <span id="cv-confidence-label" data-i18n="confidenceLabel">دقة التعرف (Confidence %):</span>
-                                            <span class="text-emerald-700 font-black" id="cv-confidence-value">96.8%</span>
-                                        </div>
-                                        <div class="cv-confidence-bar">
-                                            <div class="cv-confidence-bar-fill confidence-fill-initial" id="cv-confidence-bar-fill"></div>
-                                        </div>
-                                        <div class="text-2xs text-gray-500 mt-1" id="cv-margin-display">
-                                            <span id="cv-margin-label" data-i18n="marginLabel">الهامش:</span> <strong id="cv-margin-value">25.0%</strong>
-                                        </div>
-                                    </div>
-
-                                    <!-- أعلى الاحتمالات البديلة (Top-3 Candidates) -->
-                                    <div class="top-k-container mt-2" id="cv-top-k-container">
-                                        <div class="text-xs font-bold text-gray-700 mb-1" id="cv-top-k-heading" data-i18n="topCandidatesTitle">أعلى الاحتمالات (Top-3):</div>
-                                        <div class="top-k-list" id="cv-top-k-list"></div>
-                                    </div>
-                                </div>
-                            </details>
                         </div>
 
-                        <!-- زر الإجراء الرئيسي: الانتقال للخطوة التالية لتحديد الموقع -->
                         <div class="result-actions-strip">
                             <button type="button" class="btn btn-primary btn-lg w-full" id="btn-go-to-route" disabled>
                                 <span id="btn-go-to-route-text" data-i18n="btnNextToLocation">الخطوة التالية: تحديد موقعك بالحرم</span>
@@ -462,6 +406,87 @@
                             </button>
                         </div>
                     </article>
+
+                    <!-- 5. مختبر المقارنة الأكاديمي (VGG16 89.04% vs Classical CV 377 Features) -->
+                    <details class="tech-details-disclosure mt-3" id="cv-tech-details-disclosure">
+                        <summary class="tech-details-summary">
+                            <svg width="16" height="16" aria-hidden="true"><use href="#icon-info"></use></svg>
+                            <span id="cvdl-lab-summary-title">مختبر التعلم العميق والرؤية الحاسوبية (VGG16 89.04% vs CV 377)</span>
+                            <svg class="chevron-icon" width="16" height="16" aria-hidden="true"><use href="#icon-chevron-down"></use></svg>
+                        </summary>
+                        <div class="tech-details-body">
+                            <div class="cvdl-tabs-bar" role="tablist" aria-label="أقسام المختبر الأكاديمي">
+                                <button type="button" class="cvdl-tab-btn active" data-cvdl-tab="vgg16" role="tab" aria-selected="true" id="tab-btn-vgg16">تحليل VGG16</button>
+                                <button type="button" class="cvdl-tab-btn" data-cvdl-tab="cv377" role="tab" aria-selected="false" id="tab-btn-cv377">ميزات CV (377)</button>
+                                <button type="button" class="cvdl-tab-btn" data-cvdl-tab="benchmarks" role="tab" aria-selected="false" id="tab-btn-benchmarks">مقارنة الموديلات</button>
+                            </div>
+
+                            <!-- تبويب 1: تفاصيل استدلال VGG16 -->
+                            <div class="cvdl-tab-panel" data-cvdl-panel="vgg16" role="tabpanel">
+                                <div class="tech-meta-row">
+                                    <span><strong data-i18n="techModelName">النموذج:</strong> <span id="cv-active-model-tag">EcoSort VGG16 Transfer v3.0</span></span>
+                                    <span><strong data-i18n="techInferenceTime">زمن الاستدلال:</strong> <span id="cv-inference-latency">-- ms</span></span>
+                                </div>
+                                <div class="confidence-box mt-2">
+                                    <div class="flex justify-between text-xs font-bold text-gray-700 mb-1">
+                                        <span id="cv-confidence-label" data-i18n="confidenceLabel">دقة التعرف (Confidence %):</span>
+                                        <span class="text-emerald-700 font-black" id="cv-confidence-value">--</span>
+                                    </div>
+                                    <div class="cv-confidence-bar">
+                                        <div class="cv-confidence-bar-fill" id="cv-confidence-bar-fill"></div>
+                                    </div>
+                                    <div class="text-2xs text-gray-500 mt-1 hidden" id="cv-margin-display">
+                                        <span id="cv-margin-label" data-i18n="marginLabel">الهامش:</span> <strong id="cv-margin-value">--</strong>
+                                    </div>
+                                </div>
+
+                                <div class="top-k-container mt-2 hidden" id="cv-top-k-container">
+                                    <div class="text-xs font-bold text-gray-700 mb-1" id="cv-top-k-heading" data-i18n="topCandidatesTitle">أعلى الاحتمالات (Top-3):</div>
+                                    <div class="top-k-list" id="cv-top-k-list"></div>
+                                </div>
+                            </div>
+
+                            <!-- تبويب 2: مستخرج الـ 377 ميزة كلاسيكية حياً -->
+                            <div class="cvdl-tab-panel hidden" data-cvdl-panel="cv377" role="tabpanel">
+                                <div class="cvdl-panel-header">
+                                    <p class="text-xs text-slate-600" id="cv377-desc">استخراج فوري للـ 377 ميزة كلاسيكية من الصورة المرفوعة: الشكل (5) + مخطط الألوان HSV (48) + تدرجات HOG (324).</p>
+                                    <button type="button" class="btn btn-outline-sm" id="btn-run-cv-features">
+                                        <svg width="14" height="14" aria-hidden="true"><use href="#icon-sparkles"></use></svg>
+                                        <span id="btn-run-cv-features-text">استخراج الـ 377 ميزة</span>
+                                    </button>
+                                </div>
+                                <div id="cv-features-status" class="cvdl-status hidden" role="status" aria-live="polite"></div>
+                                <div id="cv-features-results" class="cvdl-results hidden">
+                                    <div id="cv-features-metrics-grid" class="cvdl-metrics-grid"></div>
+                                    <div id="cv-features-stages-grid" class="cvdl-stages-grid"></div>
+                                </div>
+                            </div>
+
+                            <!-- تبويب 3: مقارنة CV vs DL من ecosort_cv_features.csv و EcoSort_DL_Project.ipynb -->
+                            <div class="cvdl-tab-panel hidden" data-cvdl-panel="benchmarks" role="tabpanel">
+                                <p class="text-xs text-slate-600 mb-2" id="cvdl-bench-desc">مقارنة تجريبية على TrashNet بين خصائص الرؤية الكلاسيكية (377 ميزة) والتعلم العميق (Small CNN مقابل VGG16 Transfer Learning):</p>
+                                <div id="cvdl-benchmark-bars" class="cvdl-benchmark-bars"></div>
+
+                                <div class="cvdl-per-class-wrap mt-3">
+                                    <div class="text-xs font-bold text-slate-800 mb-1" id="cvdl-per-class-title">أداء VGG16 لكل فئة (374 صورة اختبار — دقة 89.04% • Macro F1 88%):</div>
+                                    <div class="cvdl-table-scroll">
+                                        <table class="cvdl-table" aria-label="نتائج VGG16 لكل فئة">
+                                            <thead>
+                                                <tr>
+                                                    <th>الفئة</th>
+                                                    <th>Precision</th>
+                                                    <th>Recall</th>
+                                                    <th>F1-Score</th>
+                                                    <th>Support</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="cvdl-per-class-tbody"></tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </details>
 
                 </div>
             </div>
@@ -749,6 +774,68 @@
                             </div>
                             <div class="sorted-bins-list" id="sorted-bins-list-container"></div>
                         </div>
+
+                        <!-- مختبر الخوارزمية الجينية (Genetic Algorithm Optimizer - Chapters 4-7) -->
+                        <div class="ga-optimizer-section mt-4" id="ga-optimizer-section">
+                            <div class="flex items-center justify-between mb-2">
+                                <div>
+                                    <h5 class="text-sm font-extrabold text-gray-900" id="ga-panel-title" data-i18n="gaPanelTitle">
+                                        مُحسّن الخوارزمية الجينية (Genetic Algorithm Optimizer)
+                                    </h5>
+                                    <p class="text-xs text-gray-500" id="ga-panel-subtitle" data-i18n="gaPanelSubtitle">
+                                        تحسين مسار عربية جمع القمامة (Permutation TSP + Order Crossover) وتوزيع الحاويات الجديدة (Binary Chromosome)
+                                    </p>
+                                </div>
+                                <span class="badge badge-purple" id="ga-badge" data-i18n="gaBadge">GA Metaheuristic</span>
+                            </div>
+
+                            <div class="ga-controls-grid">
+                                <div class="ga-control-field">
+                                    <label for="ga-task-select" class="ga-control-label" data-i18n="gaTaskLabel">المسألة المستهدفة</label>
+                                    <select id="ga-task-select" class="ga-select" aria-label="اختيار مسألة الخوارزمية الجينية">
+                                        <option value="collector_full" data-i18n="gaTaskFullBins">مسار عربية الجمع (الحاويات الممتلئة - Permutation GA)</option>
+                                        <option value="collector_all" data-i18n="gaTaskAllCampus">جولة الحرم الكاملة (12 كلية - Full Campus TSP)</option>
+                                        <option value="bin_placement" data-i18n="gaTaskBinPlacement">توزيع 3 محطات حاويات جديدة (Binary Chromosome GA)</option>
+                                    </select>
+                                </div>
+                                <div class="ga-control-field">
+                                    <label for="ga-selection-select" class="ga-control-label" data-i18n="gaSelectionLabel">طريقة الانتخاب (Selection)</label>
+                                    <select id="ga-selection-select" class="ga-select" aria-label="طريقة الانتخاب في الخوارزمية الجينية">
+                                        <option value="tournament" data-i18n="gaSelTournament">Tournament Selection (k=3)</option>
+                                        <option value="roulette" data-i18n="gaSelRoulette">Roulette Wheel Selection</option>
+                                    </select>
+                                </div>
+                                <div class="ga-control-field">
+                                    <label for="ga-generations-select" class="ga-control-label" data-i18n="gaGenLabel">عدد الأجيال</label>
+                                    <select id="ga-generations-select" class="ga-select" aria-label="عدد أجيال الخوارزمية الجينية">
+                                        <option value="30">30</option>
+                                        <option value="60" selected>60</option>
+                                        <option value="120">120</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="ga-actions-row mt-2">
+                                <button type="button" class="btn btn-primary btn-sm" id="btn-run-ga">
+                                    <svg width="14" height="14" aria-hidden="true"><use href="#icon-sparkles"></use></svg>
+                                    <span data-i18n="btnRunGa">تشغيل الخوارزمية الجينية (Run GA)</span>
+                                </button>
+                                <button type="button" class="btn btn-outline-sm hidden" id="btn-plot-ga-tour">
+                                    <svg width="14" height="14" aria-hidden="true"><use href="#icon-route"></use></svg>
+                                    <span data-i18n="btnPlotGaTour">عرض مسار الجمع على الخريطة</span>
+                                </button>
+                                <button type="button" class="btn btn-outline-sm hidden" id="btn-restore-student-route">
+                                    <svg width="14" height="14" aria-hidden="true"><use href="#icon-refresh"></use></svg>
+                                    <span data-i18n="btnRestoreStudentRoute">العودة لمسار الطالب</span>
+                                </button>
+                            </div>
+
+                            <div id="ga-results-container" class="ga-results-container hidden mt-3">
+                                <div id="ga-kpis-grid" class="ga-kpis-grid"></div>
+                                <div id="ga-convergence-chart" class="ga-convergence-chart"></div>
+                                <div id="ga-chromosome-display" class="ga-chromosome-display"></div>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </details>
@@ -818,12 +905,15 @@
     <script src="static/js/algorithms/dijkstra.js"></script>
     <script src="static/js/algorithms/a-star.js"></script>
     <script src="static/js/algorithms/merge-sort.js"></script>
+    <script src="static/js/algorithms/genetic-algorithm.js"></script>
 
     <!-- 3. الوحدات الوظيفية (Modules) -->
     <script src="static/js/modules/search-ir.js"></script>
     <script src="static/js/modules/vision-module.js"></script>
+    <script src="static/js/modules/cv-dl-lab.js"></script>
     <script src="static/js/modules/graph-canvas.js"></script>
     <script src="static/js/modules/evaluation-ui.js"></script>
+    <script src="static/js/modules/ga-ui.js"></script>
 
     <!-- 4. المنسق الرئيسي للتطبيق ومعالج الـ Wizard -->
     <script src="static/js/app.js"></script>

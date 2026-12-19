@@ -17,4 +17,6 @@ docs/metrics/tmp/
 .ruff_cache/
 ux-reports/
 docs/metrics/*.png
+models/*.keras
+models/*.joblib
 

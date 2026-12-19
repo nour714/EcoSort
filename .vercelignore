@@ -7,9 +7,10 @@ __pycache__/
 venv/
 .env
 
-# Large Keras model and training datasets at repository root
+# Large Keras model, local sklearn bundle, and training datasets at repository root
 *.keras
 models/*.keras
+models/*.joblib
 /data/
 /training/
 /samples/

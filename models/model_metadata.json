@@ -1,0 +1,19 @@
+{
+  "model_name": "EcoSort_VGG16",
+  "classes": [
+    "cardboard",
+    "glass",
+    "metal",
+    "paper",
+    "plastic",
+    "trash"
+  ],
+  "input_size": [
+    224,
+    224
+  ],
+  "preprocess_mode": "vgg16_caffe",
+  "test_samples": 374,
+  "test_accuracy": 87.7,
+  "training_seconds": 1476.2
+}
