@@ -37,12 +37,30 @@ class CVDLLabModule {
     bindEvents() {
         if (typeof document === 'undefined') return;
 
-        // التبديل بين تبويبات المختبر (VGG16 / CV 377 / Benchmarks)
-        const tabButtons = document.querySelectorAll('.cvdl-tab-btn');
-        tabButtons.forEach((btn) => {
+        // التبديل بين تبويبات المختبر (VGG16 / CV 377 / Benchmarks) + دعم لوحة المفاتيح APG
+        const tabButtons = Array.from(document.querySelectorAll('.cvdl-tab-btn'));
+        tabButtons.forEach((btn, idx) => {
             btn.addEventListener('click', () => {
                 const targetTab = btn.getAttribute('data-cvdl-tab');
                 if (targetTab) this.switchTab(targetTab);
+            });
+            btn.addEventListener('keydown', (e) => {
+                const isRtl = document.documentElement.dir === 'rtl';
+                const nextKey = isRtl ? 'ArrowLeft' : 'ArrowRight';
+                const prevKey = isRtl ? 'ArrowRight' : 'ArrowLeft';
+                let nextIdx = null;
+                if (e.key === nextKey) nextIdx = (idx + 1) % tabButtons.length;
+                else if (e.key === prevKey) nextIdx = (idx - 1 + tabButtons.length) % tabButtons.length;
+                else if (e.key === 'Home') nextIdx = 0;
+                else if (e.key === 'End') nextIdx = tabButtons.length - 1;
+
+                if (nextIdx !== null) {
+                    e.preventDefault();
+                    const nextBtn = tabButtons[nextIdx];
+                    const targetTab = nextBtn.getAttribute('data-cvdl-tab');
+                    if (targetTab) this.switchTab(targetTab);
+                    nextBtn.focus();
+                }
             });
         });
 
@@ -61,6 +79,7 @@ class CVDLLabModule {
             const isMatch = btn.getAttribute('data-cvdl-tab') === tabName;
             btn.classList.toggle('active', isMatch);
             btn.setAttribute('aria-selected', isMatch ? 'true' : 'false');
+            btn.setAttribute('tabindex', isMatch ? '0' : '-1');
         });
 
         document.querySelectorAll('.cvdl-tab-panel').forEach((panel) => {

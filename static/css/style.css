@@ -152,13 +152,27 @@
     outline-offset: 2px;
 }
 
-/* Accessibility Focus Ring on all interactive elements */
+/* Accessibility Focus Ring on all interactive elements (WCAG 2.4.7, 2.4.11, 1.4.11) */
+html {
+    scroll-padding-top: 96px;
+}
+
+h1, h2, h3, [id^="step-"] {
+    scroll-margin-top: 96px;
+}
+
 :focus {
     outline: none;
 }
 :focus-visible {
-    outline: 3px solid var(--color-focus);
+    outline: 3px solid var(--color-primary);
     outline-offset: 2px;
+    box-shadow: 0 0 0 5px rgba(4, 120, 87, 0.16);
+}
+@media (forced-colors: active) {
+    :focus-visible {
+        outline: 3px solid Highlight;
+    }
 }
 
 /* Reduced Motion Override */
@@ -259,19 +273,73 @@ body {
 }
 
 .header-container {
-    max-width: 1080px;
+    max-width: 1180px;
     margin-inline: auto;
-    padding: 0.65rem 1.35rem;
+    padding: 0.5rem 1.15rem;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 1rem;
-    background: rgba(255, 255, 255, 0.95);
+    gap: 0.85rem;
+    background: rgba(255, 255, 255, 0.94);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
-    border: 1px solid rgba(226, 232, 240, 0.9);
+    border: 1px solid #dfe7e2;
     border-radius: var(--radius-full);
-    box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.08), 0 2px 6px -1px rgba(15, 23, 42, 0.04);
+    box-shadow: 0 6px 24px -4px rgba(15, 23, 42, 0.08), 0 2px 6px -1px rgba(15, 23, 42, 0.04);
+}
+
+/* شريط الخطوات المدمج في الهيدر */
+.header-stepper {
+    flex: 1;
+    max-width: 520px;
+    min-width: 0;
+}
+
+.header-stepper-list {
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+    margin: 0;
+    padding: 0;
+}
+
+.header-stepper-list > li {
+    display: flex;
+    align-items: center;
+}
+
+.header-stepper-list > li.stepper-line {
+    flex: 1;
+    max-width: 44px;
+    min-width: 12px;
+    height: 2.5px;
+    margin-inline: 0.2rem;
+}
+
+.step-indicator {
+    background: transparent;
+    border: 1.5px solid transparent;
+    border-radius: var(--radius-full);
+    padding: 0.3rem 0.65rem;
+    min-height: 44px;
+    font-family: inherit;
+    cursor: pointer;
+}
+
+.step-indicator:hover {
+    background: #f1f5f9;
+}
+
+.step-indicator.active {
+    background: #ecfdf5;
+    border-color: rgba(4, 120, 87, 0.28);
+}
+
+.lang-toggle-btn {
+    min-height: 44px;
+    padding-inline: 0.95rem;
 }
 
 .brand-section {
@@ -377,15 +445,16 @@ body {
 }
 
 .step-title {
-    font-size: 0.825rem;
+    font-size: 0.8rem;
     font-weight: 700;
-    color: var(--slate-500);
+    color: var(--slate-600);
     line-height: 1.2;
+    white-space: nowrap;
 }
 
 .step-desc {
-    font-size: 0.7rem;
-    color: var(--slate-400);
+    font-size: 0.72rem;
+    color: var(--slate-600);
 }
 
 /* حالة الخطوة النشطة (Active Step) */
@@ -440,6 +509,12 @@ body {
     background: var(--primary-500);
 }
 
+@media (max-width: 860px) {
+    .header-stepper {
+        display: none;
+    }
+}
+
 @media (max-width: 640px) {
     .step-desc {
         display: none;
@@ -448,9 +523,9 @@ body {
         gap: 0.4rem;
     }
     .step-bubble {
-        width: 32px;
-        height: 32px;
-        font-size: 0.8rem;
+        width: 30px;
+        height: 30px;
+        font-size: 0.78rem;
     }
     .step-title {
         font-size: 0.75rem;
@@ -460,18 +535,18 @@ body {
 /* ==================== حاوية الخطوات المتسلسلة (Wizard Container) ==================== */
 .wizard-main-container {
     flex: 1;
-    max-width: 1080px;
+    max-width: 1180px;
     width: 100%;
     margin-inline: auto;
-    padding: 1.5rem 1.25rem 3rem;
+    padding: 1.35rem 1.25rem 3rem;
 }
 
 /* شاشة الخطوة مع أنيميشن انتقال ناعم */
 .wizard-step {
     display: none;
     opacity: 0;
-    transform: translateY(14px);
-    transition: opacity 0.35s cubic-bezier(0.16, 1, 0.3, 1), transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    transform: translateY(10px);
+    transition: opacity 0.3s cubic-bezier(0.16, 1, 0.3, 1), transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .wizard-step.active {
@@ -481,7 +556,7 @@ body {
 }
 
 #wizard-step-2.active {
-    padding-bottom: 5.5rem;
+    padding-bottom: 1.5rem;
 }
 
 /* أشرطة الإجراءات السفلية */

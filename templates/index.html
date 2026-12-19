@@ -105,22 +105,63 @@
         </symbol>
     </svg>
 
-    <!-- ==================== 1. الهيدر (Header) ==================== -->
+    <!-- ==================== 1. الهيدر وشريط الخطوات (Header & Progress Stepper) ==================== -->
     <header class="app-header" role="banner">
         <div class="header-container">
             <!-- الشعار وعنوان المشروع -->
             <div class="brand-section">
                 <div class="brand-logo-icon" aria-hidden="true">
-                    <img src="static/assets/images/logo-icon.png" alt="شعار نظام EcoSort" class="brand-logo-img" width="40" height="40">
+                    <img src="static/assets/images/logo-icon.png" alt="" class="brand-logo-img" width="40" height="40">
                 </div>
                 <div class="brand-title-wrap">
                     <h1 class="brand-name" dir="ltr"><span class="brand-eco">Eco</span><span class="brand-sort">Sort</span></h1>
                 </div>
             </div>
 
+            <!-- شريط الخطوات المتسلسلة المدمج (Accessible 3-Step Progress Stepper) -->
+            <nav class="header-stepper" aria-label="خطوات الفرز والتوجيه" id="wizard-stepper-nav">
+                <ol class="header-stepper-list">
+                    <li>
+                        <button type="button" class="step-indicator active" id="stepper-step-1" aria-current="step">
+                            <span class="step-bubble" aria-hidden="true">
+                                <span class="step-num">1</span>
+                                <span class="step-check">&check;</span>
+                            </span>
+                            <span class="step-label">
+                                <span class="step-title" id="stepper-title-1" data-i18n="step1NavTitle">الفحص والتصنيف</span>
+                            </span>
+                        </button>
+                    </li>
+                    <li class="stepper-line" id="stepper-line-1" aria-hidden="true"></li>
+                    <li>
+                        <button type="button" class="step-indicator" id="stepper-step-2">
+                            <span class="step-bubble" aria-hidden="true">
+                                <span class="step-num">2</span>
+                                <span class="step-check">&check;</span>
+                            </span>
+                            <span class="step-label">
+                                <span class="step-title" id="stepper-title-2" data-i18n="step2NavTitle">الموقع بالحرم</span>
+                            </span>
+                        </button>
+                    </li>
+                    <li class="stepper-line" id="stepper-line-2" aria-hidden="true"></li>
+                    <li>
+                        <button type="button" class="step-indicator" id="stepper-step-3">
+                            <span class="step-bubble" aria-hidden="true">
+                                <span class="step-num">3</span>
+                                <span class="step-check">&check;</span>
+                            </span>
+                            <span class="step-label">
+                                <span class="step-title" id="stepper-title-3" data-i18n="step3NavTitle">المسار والحاوية</span>
+                            </span>
+                        </button>
+                    </li>
+                </ol>
+            </nav>
+
             <!-- زر تبديل اللغة (Language Switcher) -->
             <div class="header-actions">
-                <button type="button" class="lang-toggle-btn" id="lang-toggle-btn" aria-label="تبديل اللغة / Toggle Language" title="تبديل اللغة / Switch Language">
+                <button type="button" class="lang-toggle-btn" id="lang-toggle-btn" aria-label="Switch language to English" title="تبديل اللغة / Switch Language">
                     <svg class="lang-globe-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <circle cx="12" cy="12" r="10"></circle>
                         <line x1="2" y1="12" x2="22" y2="12"></line>
@@ -139,7 +180,7 @@
         <div id="step-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
 
         <!-- ==================== الخطوة 1: الفحص الذكي والتعرف البصري (VGG16 + CV 377) ==================== -->
-        <section class="wizard-step active" id="wizard-step-1" aria-labelledby="step-1-title" role="tabpanel">
+        <section class="wizard-step active" id="wizard-step-1" aria-labelledby="step-1-title">
 
             <h2 id="step-1-title" class="sr-only" data-i18n="step1NavTitle">الفحص والتصنيف</h2>
 
@@ -151,7 +192,7 @@
                         <div class="cv-header-row">
                             <div class="scan-method-badge">
                                 <svg width="14" height="14" aria-hidden="true"><use href="#icon-sparkles"></use></svg>
-                                <span id="cv-badge-text" data-i18n="cvBadge">التعرف البصري والذكاء الاصطناعي (VGG16 • 89.04%)</span>
+                                <span id="cv-badge-text">التعرف البصري والذكاء الاصطناعي <bdi dir="ltr" class="badge-model-chip">VGG16 · 89.04%</bdi></span>
                             </div>
                         </div>
 
@@ -416,13 +457,13 @@
                         </summary>
                         <div class="tech-details-body">
                             <div class="cvdl-tabs-bar" role="tablist" aria-label="أقسام المختبر الأكاديمي">
-                                <button type="button" class="cvdl-tab-btn active" data-cvdl-tab="vgg16" role="tab" aria-selected="true" id="tab-btn-vgg16">تحليل VGG16</button>
-                                <button type="button" class="cvdl-tab-btn" data-cvdl-tab="cv377" role="tab" aria-selected="false" id="tab-btn-cv377">ميزات CV (377)</button>
-                                <button type="button" class="cvdl-tab-btn" data-cvdl-tab="benchmarks" role="tab" aria-selected="false" id="tab-btn-benchmarks">مقارنة الموديلات</button>
+                                <button type="button" class="cvdl-tab-btn active" data-cvdl-tab="vgg16" role="tab" aria-selected="true" aria-controls="cvdl-panel-vgg16" tabindex="0" id="tab-btn-vgg16">تحليل VGG16</button>
+                                <button type="button" class="cvdl-tab-btn" data-cvdl-tab="cv377" role="tab" aria-selected="false" aria-controls="cvdl-panel-cv377" tabindex="-1" id="tab-btn-cv377">ميزات CV (377)</button>
+                                <button type="button" class="cvdl-tab-btn" data-cvdl-tab="benchmarks" role="tab" aria-selected="false" aria-controls="cvdl-panel-benchmarks" tabindex="-1" id="tab-btn-benchmarks">مقارنة الموديلات</button>
                             </div>
 
                             <!-- تبويب 1: تفاصيل استدلال VGG16 -->
-                            <div class="cvdl-tab-panel" data-cvdl-panel="vgg16" role="tabpanel">
+                            <div class="cvdl-tab-panel" id="cvdl-panel-vgg16" data-cvdl-panel="vgg16" role="tabpanel" aria-labelledby="tab-btn-vgg16" tabindex="0">
                                 <div class="tech-meta-row">
                                     <span><strong data-i18n="techModelName">النموذج:</strong> <span id="cv-active-model-tag">EcoSort VGG16 Transfer v3.0</span></span>
                                     <span><strong data-i18n="techInferenceTime">زمن الاستدلال:</strong> <span id="cv-inference-latency">-- ms</span></span>
@@ -447,7 +488,7 @@
                             </div>
 
                             <!-- تبويب 2: مستخرج الـ 377 ميزة كلاسيكية حياً -->
-                            <div class="cvdl-tab-panel hidden" data-cvdl-panel="cv377" role="tabpanel">
+                            <div class="cvdl-tab-panel hidden" id="cvdl-panel-cv377" data-cvdl-panel="cv377" role="tabpanel" aria-labelledby="tab-btn-cv377" tabindex="0">
                                 <div class="cvdl-panel-header">
                                     <p class="text-xs text-slate-600" id="cv377-desc">استخراج فوري للـ 377 ميزة كلاسيكية من الصورة المرفوعة: الشكل (5) + مخطط الألوان HSV (48) + تدرجات HOG (324).</p>
                                     <button type="button" class="btn btn-outline-sm" id="btn-run-cv-features">
@@ -463,7 +504,7 @@
                             </div>
 
                             <!-- تبويب 3: مقارنة CV vs DL من ecosort_cv_features.csv و EcoSort_DL_Project.ipynb -->
-                            <div class="cvdl-tab-panel hidden" data-cvdl-panel="benchmarks" role="tabpanel">
+                            <div class="cvdl-tab-panel hidden" id="cvdl-panel-benchmarks" data-cvdl-panel="benchmarks" role="tabpanel" aria-labelledby="tab-btn-benchmarks" tabindex="0">
                                 <p class="text-xs text-slate-600 mb-2" id="cvdl-bench-desc">مقارنة تجريبية على TrashNet بين خصائص الرؤية الكلاسيكية (377 ميزة) والتعلم العميق (Small CNN مقابل VGG16 Transfer Learning):</p>
                                 <div id="cvdl-benchmark-bars" class="cvdl-benchmark-bars"></div>
 
@@ -494,7 +535,7 @@
 
 
         <!-- ==================== الخطوة 2: تحديد موقع المستخدم داخل الحرم ==================== -->
-        <section class="wizard-step" id="wizard-step-2" aria-labelledby="step-2-title" role="tabpanel">
+        <section class="wizard-step" id="wizard-step-2" aria-labelledby="step-2-title">
             <div class="step-hero-card">
                 <div class="hero-icon-bubble">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
@@ -552,8 +593,11 @@
                 </div>
             </div>
 
-            <!-- شريط المتابعة العائم للخطوة الثانية -->
-            <div class="wizard-bottom-actions sticky-bottom floating-bottom-bar">
+            <!-- شريط التنقل السفلي للخطوة الثانية (غير عائم فوق البطاقات) -->
+            <div class="wizard-bottom-actions step2-action-bar">
+                <button type="button" class="btn btn-outline btn-lg" id="btn-back-to-step-1">
+                    <span id="btn-back-to-step-1-text" data-i18n="btnBackStep1">العودة للفحص</span>
+                </button>
                 <button type="button" class="btn btn-primary btn-lg" id="btn-go-to-step-3" disabled>
                     <span id="btn-go-to-step-3-text" data-i18n="btnContinueToRoute">عرض المسار إلى أقرب حاوية</span>
                     <svg width="20" height="20" aria-hidden="true"><use href="#icon-route"></use></svg>
@@ -563,7 +607,8 @@
 
 
         <!-- ==================== الخطوة 3: الخريطة وأقصر مسار وتقييم الخوارزميات ==================== -->
-        <section class="wizard-step" id="wizard-step-3" aria-labelledby="step-3-title" role="tabpanel">
+        <section class="wizard-step" id="wizard-step-3" aria-labelledby="step-3-title">
+            <h2 id="step-3-title" class="sr-only" data-i18n="step3NavTitle">المسار وأقرب حاوية</h2>
             
             <!-- شريط سياق المسار -->
             <div class="route-context-bar">
@@ -877,13 +922,14 @@
         </div>
     </div>
 
-    <!-- ==================== إشعار التوست الصوتي والاهتزازي عند الوصول للحاوية ==================== -->
-    <div id="eco-toast-notification" class="toast-notification hidden" role="alert" aria-live="assertive">
-        <div id="toast-icon" class="toast-icon">🎉</div>
+    <!-- ==================== إشعار التوست القابل للإغلاق ==================== -->
+    <div id="eco-toast-notification" class="toast-notification hidden" role="status" aria-live="polite" aria-atomic="true">
+        <div id="toast-icon" class="toast-icon" aria-hidden="true">♻️</div>
         <div class="toast-body">
-            <strong id="toast-title" class="toast-title">وصلت بنجاح للحاوية! ♻️</strong>
+            <strong id="toast-title" class="toast-title">وصلت بنجاح للحاوية!</strong>
             <p id="toast-message" class="toast-message">تم تسجيل توفير انبعاثات الكربون في رصيدك البيئي.</p>
         </div>
+        <button type="button" class="toast-close-btn" id="btn-toast-close" aria-label="إغلاق الإشعار">&times;</button>
     </div>
 
     <!-- الفوتر -->

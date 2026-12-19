@@ -18,6 +18,18 @@ class EcoSortApp {
         return el.innerHTML;
     }
 
+    /** حساب لون النص المتوافق مع WCAG 1.4.3 AA (نسبة تباين >= 4.5:1) فوق أي لون خلفية Hex */
+    static getAccessibleTextColor(hexColor) {
+        const clean = String(hexColor || '').replace('#', '').trim();
+        if (!/^[0-9a-fA-F]{6}$/.test(clean)) return '#ffffff';
+        const r = parseInt(clean.slice(0, 2), 16) / 255;
+        const g = parseInt(clean.slice(2, 4), 16) / 255;
+        const b = parseInt(clean.slice(4, 6), 16) / 255;
+        const toLin = (c) => (c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
+        const luminance = 0.2126 * toLin(r) + 0.7152 * toLin(g) + 0.0722 * toLin(b);
+        return luminance > 0.36 ? '#0f172a' : '#ffffff';
+    }
+
     constructor() {
         // إدارة حالة المعالج (Wizard State)
         this.currentStep = 1;                                                    // الخطوة الحالية (1: الفحص، 2: الموقع، 3: المسار)
@@ -167,18 +179,20 @@ class EcoSortApp {
             }
         }
 
-        // 1. تحديث شريط التقدم (Stepper Indicators)
+        // 1. تحديث شريط التقدم (Accessible Stepper Nav)
         for (let s = 1; s <= 3; s++) {
             const indicator = document.getElementById(`stepper-step-${s}`);
             if (!indicator) continue;
 
             indicator.classList.remove('active', 'completed');
-            indicator.setAttribute('aria-selected', s === stepNumber ? 'true' : 'false');
-            indicator.setAttribute('tabindex', s === stepNumber ? '0' : '-1');
             if (s === stepNumber) {
                 indicator.classList.add('active');
-            } else if (s < stepNumber) {
-                indicator.classList.add('completed');
+                indicator.setAttribute('aria-current', 'step');
+            } else {
+                indicator.removeAttribute('aria-current');
+                if (s < stepNumber) {
+                    indicator.classList.add('completed');
+                }
             }
         }
 
@@ -1180,8 +1194,10 @@ class EcoSortApp {
 
         if (binBadge) {
             binBadge.textContent = isEn ? (detection.item.binColorNameEn || detection.item.binColorName) : detection.item.binColorName;
-            binBadge.style.backgroundColor = detection.item.binColorHex || '#10b981';
-            binBadge.style.color = '#ffffff';
+            const bgHex = detection.item.binColorHex || '#047857';
+            binBadge.style.backgroundColor = bgHex;
+            // WCAG 1.4.3 AA contrast check: use dark ink (#0f172a) on light backgrounds (e.g. yellow #eab308)
+            binBadge.style.color = EcoSortApp.getAccessibleTextColor(bgHex);
         }
 
         const activeModelTag = document.getElementById('cv-active-model-tag');
@@ -1857,7 +1873,10 @@ class EcoSortApp {
             else iconElem.textContent = '💡';
         }
 
-        // تحديث الصنف اللوني حسب نوع التنبيه
+        // تحديث الصنف اللوني ودور قارئ الشاشة (polite للإشعارات العادية، alert للأخطاء فقط)
+        const isUrgent = type === 'rejected' || type === 'error';
+        toast.setAttribute('role', isUrgent ? 'alert' : 'status');
+        toast.setAttribute('aria-live', isUrgent ? 'assertive' : 'polite');
         toast.classList.remove('toast-confident', 'toast-uncertain', 'toast-rejected', 'toast-arrival');
         if (type) toast.classList.add(`toast-${type}`);
 
@@ -1865,9 +1884,17 @@ class EcoSortApp {
         requestAnimationFrame(() => toast.classList.add('toast-show'));
 
         this._toastTimer = setTimeout(() => {
-            toast.classList.remove('toast-show');
-            this._toastHideTimer = setTimeout(() => toast.classList.add('hidden'), 350);
-        }, 4000);
+            this.hideToast();
+        }, isUrgent ? 6000 : 4000);
+    }
+
+    hideToast() {
+        const toast = document.getElementById('eco-toast-notification');
+        if (!toast) return;
+        if (this._toastTimer) clearTimeout(this._toastTimer);
+        if (this._toastHideTimer) clearTimeout(this._toastHideTimer);
+        toast.classList.remove('toast-show');
+        this._toastHideTimer = setTimeout(() => toast.classList.add('hidden'), 250);
     }
 
     /**
@@ -1929,8 +1956,21 @@ class EcoSortApp {
         }
 
         modal.classList.remove('hidden');
+        this._setBackgroundInert(true);
         const closeBtn = document.getElementById('btn-close-node-modal');
         if (closeBtn) closeBtn.focus();
+    }
+
+    _setBackgroundInert(isInert) {
+        document.querySelectorAll('header, main, footer').forEach((el) => {
+            if (isInert) {
+                el.setAttribute('inert', '');
+                el.setAttribute('aria-hidden', 'true');
+            } else {
+                el.removeAttribute('inert');
+                el.removeAttribute('aria-hidden');
+            }
+        });
     }
 
     toggleBinInModal(wasteType) {
@@ -1943,6 +1983,7 @@ class EcoSortApp {
     closeNodeModal() {
         const modal = document.getElementById('node-details-modal');
         if (modal) modal.classList.add('hidden');
+        this._setBackgroundInert(false);
         this.selectedNodeForModal = null;
         if (this.lastActiveElement && typeof this.lastActiveElement.focus === 'function') {
             this.lastActiveElement.focus();
@@ -1953,6 +1994,11 @@ class EcoSortApp {
     bindModalControls() {
         const closeBtn = document.getElementById('btn-close-node-modal');
         const modal = document.getElementById('node-details-modal');
+        const toastCloseBtn = document.getElementById('btn-toast-close');
+
+        if (toastCloseBtn) {
+            toastCloseBtn.addEventListener('click', () => this.hideToast());
+        }
 
         if (closeBtn) {
             closeBtn.addEventListener('click', () => this.closeNodeModal());
@@ -2164,9 +2210,20 @@ class EcoSortApp {
 
         if (step2LocBannerLabel) step2LocBannerLabel.textContent = t.step2BannerLoc;
         if (btnChangeLocStep2) btnChangeLocStep2.textContent = t.btnChangeLoc;
-        if (step2Title) step2Title.textContent = t.step2Title;
-        if (step2Subtitle) step2Subtitle.textContent = t.step2Subtitle;
-        if (cvBadgeText) cvBadgeText.textContent = this.currentLang === 'en' ? 'AI Vision & Deep Learning (VGG16 • 89.04%)' : 'التعرف البصري والذكاء الاصطناعي (VGG16 • 89.04%)';
+        // Step 2 is Campus Location Selection (fix legacy copy swap)
+        if (step2Title) step2Title.textContent = t.step2HeroTitle || (isRtl ? 'أين موقعك الحالي داخل الحرم؟' : 'Where are you currently on campus?');
+        if (step2Subtitle) step2Subtitle.textContent = t.step1Subtitle || (isRtl ? 'اختر كليتك أو وجهتك الحالية:' : 'Select your college or landmark:');
+        if (cvBadgeText) {
+            cvBadgeText.innerHTML = this.currentLang === 'en'
+                ? 'AI Vision &amp; Deep Learning <bdi dir="ltr" class="badge-model-chip">VGG16 · 89.04%</bdi>'
+                : 'التعرف البصري والذكاء الاصطناعي <bdi dir="ltr" class="badge-model-chip">VGG16 · 89.04%</bdi>';
+        }
+        const stepperNav = document.getElementById('wizard-stepper-nav');
+        if (stepperNav) stepperNav.setAttribute('aria-label', isRtl ? 'خطوات الفرز والتوجيه' : 'Sorting and navigation steps');
+        const langBtn = document.getElementById('lang-toggle-btn');
+        if (langBtn) langBtn.setAttribute('aria-label', isRtl ? 'Switch language to English' : 'التبديل إلى اللغة العربية');
+        const toastCloseBtn = document.getElementById('btn-toast-close');
+        if (toastCloseBtn) toastCloseBtn.setAttribute('aria-label', isRtl ? 'إغلاق الإشعار' : 'Dismiss notification');
         if (btnTriggerCameraText) btnTriggerCameraText.textContent = t.btnTriggerCamera;
         if (btnTriggerUploadText) btnTriggerUploadText.textContent = t.btnTriggerUpload;
         if (cvDropzoneText) cvDropzoneText.textContent = t.dropzoneText;
@@ -2211,8 +2268,8 @@ class EcoSortApp {
         if (irCo2KpiLabel) irCo2KpiLabel.textContent = t.kpiCo2Label;
         if (irEnergyKpiLabel) irEnergyKpiLabel.textContent = t.kpiEnergyLabel;
         if (irWaterKpiLabel) irWaterKpiLabel.textContent = t.kpiWaterLabel;
-        if (btnBackStep1Text) btnBackStep1Text.textContent = t.btnBackStep1;
-        if (btnGoStep3Text) btnGoStep3Text.textContent = t.btnGoStep3;
+        if (btnBackStep1Text) btnBackStep1Text.textContent = isRtl ? 'العودة للفحص' : 'Back to Scan';
+        if (btnGoStep3Text) btnGoStep3Text.textContent = t.btnContinueToRoute || (isRtl ? 'عرض المسار إلى أقرب حاوية' : 'View Route to Nearest Bin');
         const visionReadyNote = document.getElementById('vision-ready-note');
         if (visionReadyNote) visionReadyNote.textContent = this.currentLang === 'en' ? 'The previous vision & deep learning module has been removed — ready for the new model.' : 'تم تنظيف وإزالة نموذج الرؤية والتعلم العميق القديم — المنصة جاهزة لإضافة الموديل الجديد.';
 
