@@ -2261,7 +2261,8 @@ html[dir="ltr"] .step-check {
 .awaiting-welcome-card {
     flex-direction: column;
     align-items: stretch;
-    gap: 1rem;
+    text-align: start !important;
+    gap: 1.1rem;
     padding: 1.35rem;
     background: #ffffff;
     border: 1px solid #dfe7e2;
@@ -2273,51 +2274,90 @@ html[dir="ltr"] .step-check {
     display: flex;
     align-items: flex-start;
     gap: 0.9rem;
+    text-align: start;
 }
 
 .awaiting-welcome-card .awaiting-scan-icon {
-    width: 44px;
-    height: 44px;
-    border-radius: 12px;
-    background: #ecfdf5;
+    width: 46px;
+    height: 46px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+    border: 1px solid #a7f3d0;
     color: #047857;
     display: flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
+}
+
+.awaiting-welcome-card .awaiting-scan-text {
+    flex: 1;
+    min-width: 0;
+    text-align: start;
+}
+
+.awaiting-welcome-card .awaiting-scan-text h3,
+.awaiting-welcome-card .awaiting-scan-text h4 {
+    font-size: 1.05rem;
+    font-weight: 800;
+    color: #0f172a;
+    line-height: 1.3;
+    margin: 0 0 0.25rem;
+}
+
+.awaiting-welcome-card .awaiting-scan-text p {
+    font-size: 0.84rem;
+    color: #475569;
+    line-height: 1.55;
+    margin: 0;
 }
 
 .welcome-mini-steps {
     list-style: none;
     margin: 0;
-    padding: 0.85rem 0 0;
-    border-top: 1px solid #eef2f0;
+    padding: 0.95rem 0 0;
+    border-top: 1px solid #e9f0ec;
     display: flex;
     flex-direction: column;
-    gap: 0.6rem;
+    gap: 0.55rem;
 }
 
 .welcome-mini-steps li {
     display: flex;
     align-items: center;
-    gap: 0.65rem;
-    font-size: 0.82rem;
+    gap: 0.7rem;
+    padding: 0.6rem 0.8rem;
+    background: #f8faf9;
+    border: 1px solid #e6eee9;
+    border-radius: 10px;
+    font-size: 0.83rem;
     font-weight: 600;
-    color: #334155;
+    color: #1e293b;
+    line-height: 1.45;
+    text-align: start;
 }
 
 .mini-step-num {
-    width: 24px;
-    height: 24px;
+    width: 26px;
+    height: 26px;
     border-radius: 9999px;
-    background: #f1f5f9;
+    background: #ecfdf5;
+    border: 1px solid #a7f3d0;
     color: #047857;
-    font-size: 0.74rem;
+    font-size: 0.75rem;
     font-weight: 800;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
+    font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 600px) {
+    .awaiting-welcome-card {
+        padding: 1.15rem;
+        text-align: start !important;
+    }
 }
 
 /* شريط قرار خفيف عند الاختيار اليدوي */
