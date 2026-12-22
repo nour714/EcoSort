@@ -698,6 +698,20 @@ class EcoSortApp {
             });
         }
 
+        const btnToggleWelcome = document.getElementById('btn-toggle-welcome-guide');
+        if (btnToggleWelcome) {
+            btnToggleWelcome.addEventListener('click', () => {
+                const card = document.getElementById('awaiting-scan-notice');
+                const body = document.getElementById('welcome-guide-body');
+                if (!card || !body) return;
+                const nextExpanded = btnToggleWelcome.getAttribute('aria-expanded') !== 'true';
+                btnToggleWelcome.setAttribute('aria-expanded', nextExpanded ? 'true' : 'false');
+                body.setAttribute('aria-hidden', nextExpanded ? 'false' : 'true');
+                card.classList.toggle('is-expanded', nextExpanded);
+                this.updateWelcomeToggleHint(nextExpanded);
+            });
+        }
+
         const btnBannerRetry = document.getElementById('btn-banner-retry');
         if (btnBannerRetry) {
             btnBannerRetry.addEventListener('click', (e) => {
@@ -2067,6 +2081,16 @@ class EcoSortApp {
         });
     }
 
+    updateWelcomeToggleHint(isExpanded) {
+        const hint = document.getElementById('welcome-toggle-hint');
+        if (!hint) return;
+        if (this.currentLang === 'en') {
+            hint.textContent = isExpanded ? 'Tap to hide steps' : 'Tap to view how it works';
+        } else {
+            hint.textContent = isExpanded ? 'اضغط لإخفاء الخطوات' : 'اضغط لعرض خطوات الاستخدام';
+        }
+    }
+
     /**
      * ربط زر تبديل اللغة (Arabic RTL <-> English LTR)
      */
@@ -2258,6 +2282,8 @@ class EcoSortApp {
         if (wStep1) wStep1.textContent = this.currentLang === 'en' ? 'Capture a photo or upload one from your device' : 'صوّر المخلفات بالكاميرا أو ارفع صورة من جهازك';
         if (wStep2) wStep2.textContent = this.currentLang === 'en' ? 'Review recycling steps and environmental impact' : 'راجع خطوات التجهيز للتدوير والأثر البيئي';
         if (wStep3) wStep3.textContent = this.currentLang === 'en' ? 'Follow the shortest route to the nearest free bin' : 'اتبع أقصر مسار لأقرب حاوية متاحة بالحرم';
+        const btnToggleWelcome = document.getElementById('btn-toggle-welcome-guide');
+        this.updateWelcomeToggleHint(btnToggleWelcome?.getAttribute('aria-expanded') === 'true');
 
         const mobileCounter = document.getElementById('mobile-step-counter');
         const mobileName = document.getElementById('mobile-step-name');
