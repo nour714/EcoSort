@@ -171,6 +171,19 @@
                 </button>
             </div>
         </div>
+
+        <!-- شريط التقدم المدمج للموبايل فقط -->
+        <div class="mobile-step-bar" id="mobile-step-bar" aria-hidden="true">
+            <div class="mobile-step-meta">
+                <span class="mobile-step-counter" id="mobile-step-counter">الخطوة 1 من 3</span>
+                <span class="mobile-step-name" id="mobile-step-name">الفحص والتصنيف</span>
+            </div>
+            <div class="mobile-step-segments">
+                <span class="mobile-seg active" id="mobile-seg-1"></span>
+                <span class="mobile-seg" id="mobile-seg-2"></span>
+                <span class="mobile-seg" id="mobile-seg-3"></span>
+            </div>
+        </div>
     </header>
 
     <!-- ==================== محتوى الخطوات المتسلسلة (Wizard Screens) ==================== -->
@@ -186,14 +199,15 @@
 
             <div class="scan-desktop-layout">
 
-                <!-- العمود الأيسر: منطقة التصوير ورفع الصور + الاختيار اليدوي السريع -->
+                <!-- العمود الأيسر: منطقة التصوير ورفع الصور + اختيار سريع مدمج -->
                 <div class="scan-col-viewfinder">
                     <div class="scan-method-card cv-upload-box">
-                        <div class="cv-header-row">
-                            <div class="scan-method-badge">
-                                <svg width="14" height="14" aria-hidden="true"><use href="#icon-sparkles"></use></svg>
-                                <span id="cv-badge-text">التعرف البصري والذكاء الاصطناعي <bdi dir="ltr" class="badge-model-chip">VGG16 · 89.04%</bdi></span>
+                        <div class="cv-header-row scanner-top-header">
+                            <div class="scanner-heading-group">
+                                <span class="scanner-kicker" id="cv-badge-text">فحص المخلفات بالذكاء الاصطناعي</span>
+                                <span class="scanner-subhint" id="cv-header-sub">صوّر القطعة أو ارفع صورة لتحديد الحاوية المناسبة</span>
                             </div>
+                            <bdi dir="ltr" class="badge-model-chip">VGG16 · 89%</bdi>
                         </div>
 
                         <!-- أزرار الإجراءات المباشرة للتصوير والرفع -->
@@ -278,25 +292,25 @@
                             </div>
                         </div>
 
-                        <!-- اختيار يدوي سريع للخامة -->
+                        <!-- اختيار يدوي سريع ومختصر للخامة -->
                         <div class="manual-quick-section mt-4">
-                            <div class="manual-override-row">
-                                <label for="manual-waste-selector" class="text-xs text-gray-600 font-bold" id="manual-select-label" data-i18n="manualSelectPrompt">أو اختر الخامة يدوياً مباشرة:</label>
-                                <select id="manual-waste-selector" class="manual-waste-select" aria-label="اختيار نوع المخلفات يدوياً">
-                                    <option value="">-- اختر نوع الخامة --</option>
-                                    <option value="generic_plastic">بلاستيك وبوليمرات عامة (Plastic)</option>
-                                    <option value="pet_bottle">زجاجة بلاستيك مياه (PET)</option>
+                            <div class="manual-quick-header">
+                                <label for="manual-waste-selector" class="manual-quick-label" id="manual-select-label" data-i18n="manualSelectPrompt">أو اختر الخامة مباشرة:</label>
+                                <select id="manual-waste-selector" class="manual-waste-select manual-select-compact" aria-label="اختيار نوع المخلفات يدوياً">
+                                    <option value="">خامات أخرى...</option>
+                                    <option value="generic_plastic">بلاستيك عام (Plastic)</option>
+                                    <option value="pet_bottle">زجاجة مياه (PET)</option>
                                     <option value="hdpe_container">عبوة بلاستيك مقوى (HDPE)</option>
-                                    <option value="alu_can">علبة كانز معدن (Can)</option>
-                                    <option value="cardboard_box">كرتون وأوراق تغليف (Cardboard)</option>
-                                    <option value="paper_sheet">أوراق ومستندات دراسية (Paper)</option>
-                                    <option value="glass_bottle">زجاجات وعبوات زجاجية (Glass)</option>
+                                    <option value="alu_can">علبة معدن (Metal)</option>
+                                    <option value="cardboard_box">كرتون (Cardboard)</option>
+                                    <option value="paper_sheet">ورق ومستندات (Paper)</option>
+                                    <option value="glass_bottle">زجاج (Glass)</option>
                                     <option value="organic_food">مخلفات طعام عضوية</option>
                                     <option value="e_waste">نفايات إلكترونية وبطاريات</option>
-                                    <option value="mixed_trash">مخلفات عامة ومختلطة (Trash)</option>
+                                    <option value="mixed_trash">مخلفات عامة (Trash)</option>
                                 </select>
                             </div>
-                            <div class="manual-material-grid mt-3" id="manual-material-grid" role="group" aria-label="اختيار سريع لنوع المخلفات"></div>
+                            <div class="manual-material-grid mt-2" id="manual-material-grid" role="group" aria-label="اختيار سريع لنوع المخلفات"></div>
                         </div>
                     </div>
                 </div>
@@ -304,15 +318,31 @@
                 <!-- العمود الأيمن: نتائج الفحص ودليل التدوير ومختبر المقارنة الأكاديمي -->
                 <div class="scan-col-result">
 
-                    <!-- 1. رسالة الانتظار قبل الفحص -->
-                    <div class="awaiting-scan-notice" id="awaiting-scan-notice">
-                        <div class="awaiting-scan-icon">
-                            <svg width="28" height="28" aria-hidden="true"><use href="#icon-search"></use></svg>
+                    <!-- 1. حالة البداية الهادئة والمنظمة -->
+                    <div class="awaiting-scan-notice awaiting-welcome-card" id="awaiting-scan-notice">
+                        <div class="awaiting-header-row">
+                            <div class="awaiting-scan-icon">
+                                <svg width="24" height="24" aria-hidden="true"><use href="#icon-sparkles"></use></svg>
+                            </div>
+                            <div class="awaiting-scan-text">
+                                <h3 id="awaiting-scan-title" data-i18n="awaitingTitle">ابدأ بفحص أو اختيار قطعة المخلفات</h3>
+                                <p id="awaiting-scan-desc" data-i18n="awaitingDesc">صوّر القطعة أو اخترها من الأزرار السريعة لعرض دليل التدوير وأقرب حاوية متاحة داخل الحرم.</p>
+                            </div>
                         </div>
-                        <div class="awaiting-scan-text">
-                            <h3 id="awaiting-scan-title" data-i18n="awaitingTitle">في انتظار التقاط أو رفع صورة للمخلفات</h3>
-                            <p id="awaiting-scan-desc" data-i18n="awaitingDesc">التقط صورة بكاميرا جهازك أو ارفع صورة لفحصها عبر موديل VGG16 ومختبر الرؤية الكلاسيكية (377 ميزة)، أو اختر الخامة يدوياً.</p>
-                        </div>
+                        <ol class="welcome-mini-steps" id="welcome-mini-steps">
+                            <li>
+                                <span class="mini-step-num" aria-hidden="true">1</span>
+                                <span id="welcome-step-1">صوّر المخلفات أو اختر نوع الخامة مباشرة</span>
+                            </li>
+                            <li>
+                                <span class="mini-step-num" aria-hidden="true">2</span>
+                                <span id="welcome-step-2">راجع خطوات التجهيز للتدوير والأثر البيئي</span>
+                            </li>
+                            <li>
+                                <span class="mini-step-num" aria-hidden="true">3</span>
+                                <span id="welcome-step-3">اتبع أقصر مسار لأقرب حاوية متاحة بالحرم</span>
+                            </li>
+                        </ol>
                     </div>
 
                     <!-- 2. بطاقة التحميل الهيكلي -->
@@ -414,29 +444,29 @@
                                 <p class="text-xs text-slate-700 font-medium leading-relaxed" id="cv-texture-description"></p>
                             </div>
 
-                            <div class="ir-details-split mt-3">
+                            <div class="ir-details-split ir-details-clean mt-3">
                                 <div class="handling-steps-col">
-                                    <div class="text-xs font-bold text-gray-800 mb-2" id="ir-handling-label" data-i18n="handlingLabel">الطريقة الصحيحة لإعداد المادة للتدوير:</div>
+                                    <div class="text-xs font-bold text-gray-800 mb-2" id="ir-handling-label" data-i18n="handlingLabel">إعداد المادة قبل التدوير:</div>
                                     <ul class="ir-handling-list" id="ir-handling-steps"></ul>
                                 </div>
 
-                                <div class="impact-metrics-col">
+                                <div class="impact-metrics-bar">
                                     <div class="eco-kpi-card eco-kpi-compact" id="eco-kpi-co2">
                                         <span class="eco-kpi-val text-emerald-700" id="ir-co2-savings-value">85 جم CO₂</span>
-                                        <span class="eco-kpi-lbl" id="ir-co2-label" data-i18n="kpiCo2Label">توفير انبعاثات كربون</span>
+                                        <span class="eco-kpi-lbl" id="ir-co2-label" data-i18n="kpiCo2Label">توفير كربون</span>
                                     </div>
                                     <div class="eco-kpi-card eco-kpi-compact" id="eco-kpi-water">
                                         <span class="eco-kpi-val text-blue-700" id="ir-water-savings-value">2.1 لتر</span>
-                                        <span class="eco-kpi-lbl" id="ir-water-label" data-i18n="kpiWaterLabel">توفير مياه نقية</span>
+                                        <span class="eco-kpi-lbl" id="ir-water-label" data-i18n="kpiWaterLabel">توفير مياه</span>
                                     </div>
-                                    <div class="eco-kpi-card eco-kpi-full" id="eco-kpi-energy">
-                                        <span class="eco-kpi-lbl" id="ir-energy-label" data-i18n="kpiEnergyLabel">وفر الطاقة والكهرباء المكافئة</span>
+                                    <div class="eco-kpi-card eco-kpi-compact" id="eco-kpi-energy">
                                         <span class="eco-kpi-val text-emerald-800" id="ir-energy-savings-value">3.5 ساعة</span>
+                                        <span class="eco-kpi-lbl" id="ir-energy-label" data-i18n="kpiEnergyLabel">توفير طاقة</span>
                                     </div>
-                                    <p class="text-[11px] text-gray-500 italic mt-2 text-center col-span-2" id="ir-metrics-disclaimer" data-i18n="metricsDisclaimer">
-                                        * تقديرات بيئية تقريبية مستندة إلى دراسات تقييم دورة الحياة (LCA) ونموذج EPA WARM.
-                                    </p>
                                 </div>
+                                <p class="metrics-disclaimer-line" id="ir-metrics-disclaimer" data-i18n="metricsDisclaimer">
+                                    * تقديرات بيئية تقريبية مستندة إلى دراسات تقييم دورة الحياة (LCA) ونموذج EPA WARM.
+                                </p>
                             </div>
                         </div>
 
@@ -536,22 +566,24 @@
 
         <!-- ==================== الخطوة 2: تحديد موقع المستخدم داخل الحرم ==================== -->
         <section class="wizard-step" id="wizard-step-2" aria-labelledby="step-2-title">
-            <div class="step-hero-card">
-                <div class="hero-icon-bubble">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+            <div class="step-hero-card step2-compact-header">
+                <div class="step2-header-copy">
+                    <div class="hero-icon-bubble hero-icon-sm" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                    </div>
+                    <div>
+                        <h2 id="step-2-title" class="step-hero-title" data-i18n="step2HeroTitle">أين موقعك الحالي داخل الحرم؟</h2>
+                        <p class="step-hero-desc" id="step-2-desc" data-i18n="step2HeroDesc">
+                            اختر كليتك الحالية لنرشدك إلى أقرب حاوية متاحة بأقصر مسار مشي.
+                        </p>
+                    </div>
                 </div>
-                <h2 id="step-2-title" class="step-hero-title" data-i18n="step2HeroTitle">أين موقعك الحالي داخل الحرم؟</h2>
-                <p class="step-hero-desc" id="step-2-desc" data-i18n="step2HeroDesc">
-                    اختر كليتك أو مكان تواجدك الآن لنرشدك إلى أقرب حاوية مخصصة لنوع المخلفات المفحوص بأقصر مسار مشي.
-                </p>
 
-                <!-- زر محاكاة الـ GPS التلقائي -->
                 <button type="button" class="btn btn-gps-detect" id="btn-gps-simulate">
-                    <span class="gps-pulse-ring"></span>
+                    <span class="gps-pulse-ring" aria-hidden="true"></span>
                     <svg width="18" height="18" aria-hidden="true"><use href="#icon-compass"></use></svg>
-                    <span id="btn-gps-text" data-i18n="btnGps">استخدام موقعي التقريبي (محاكاة الحرم)</span>
+                    <span id="btn-gps-text" data-i18n="btnGps">تحديد موقعي تلقائياً</span>
                 </button>
-                <span class="text-xs text-gray-500 mt-1" data-i18n="locationSimDesc">محاكاة تقديرية لموقعك داخل الحرم الجامعي</span>
             </div>
 
             <!-- بطاقات اختيار الكليات والمعالم -->
@@ -610,31 +642,27 @@
         <section class="wizard-step" id="wizard-step-3" aria-labelledby="step-3-title">
             <h2 id="step-3-title" class="sr-only" data-i18n="step3NavTitle">المسار وأقرب حاوية</h2>
             
-            <!-- شريط سياق المسار -->
+            <!-- شريط سياق المسار المختصر -->
             <div class="route-context-bar">
                 <div class="context-pill">
-                    <span class="text-xs text-gray-500" id="step3-start-node-label" data-i18n="startNodeLabel">نقطة الانطلاق:</span>
+                    <span class="text-xs text-gray-500" id="step3-start-node-label" data-i18n="startNodeLabel">من:</span>
                     <strong id="step3-start-node-name">كلية الذكاء الاصطناعي</strong>
                     <button type="button" class="btn-change-inline" id="btn-change-location-step3" data-i18n="btnChangeLoc">تغيير</button>
                 </div>
                 <div class="route-arrow" id="route-arrow-symbol" aria-hidden="true">&larr;</div>
                 <div class="context-pill">
-                    <span class="text-xs text-gray-500" id="step3-waste-name-label" data-i18n="wasteNameLabel">الخامة المراد التخلص منها:</span>
+                    <span class="text-xs text-gray-500" id="step3-waste-name-label" data-i18n="wasteNameLabel">الخامة:</span>
                     <strong class="text-emerald-700" id="step3-waste-name">بلاستيك وبوليمرات عامة</strong>
                 </div>
-                <button type="button" class="btn btn-outline-sm ms-auto" id="btn-rescan-step3">
-                    <svg width="14" height="14" aria-hidden="true"><use href="#icon-refresh"></use></svg>
-                    <span id="btn-rescan-step3-text" data-i18n="btnRescanStep3">فحص قطعة أخرى</span>
-                </button>
             </div>
 
-            <!-- 1. كارت ملخص المسار والوجهة أولاً (B3 & Item 5: Summary card first!) -->
+            <!-- 1. كارت ملخص المسار والوجهة أولاً -->
             <article class="card result-route-summary-card" id="card-route-summary">
                 <div class="route-summary-header">
                     <div class="destination-callout">
-                        <span class="badge badge-emerald text-sm" id="rec-dest-badge" data-i18n="recDestBadge">🎯 الوجهة الموصى بها:</span>
+                        <span class="badge badge-emerald text-sm" id="rec-dest-badge" data-i18n="recDestBadge">الوجهة الموصى بها</span>
                         <h3 class="destination-name" id="final-target-bin-name">كلية الذكاء الاصطناعي</h3>
-                        <div class="text-xs text-slate-700 font-medium mt-0.5" id="final-target-bin-desc">حاوية بلاستيك PET متاحة بنسبة 35% سعة</div>
+                        <div class="text-xs text-slate-700 font-medium mt-0.5" id="final-target-bin-desc">حاوية بلاستيك متاحة</div>
                     </div>
 
                     <div class="route-kpis-strip">
@@ -886,10 +914,10 @@
             </details>
 
             <!-- أزرار الإجراءات للخطوة الثالثة -->
-            <div class="wizard-bottom-actions split-actions mt-4">
+            <div class="wizard-bottom-actions step2-action-bar mt-4">
                 <button type="button" class="btn btn-outline" id="btn-restart-step-1">
                     <svg width="18" height="18" aria-hidden="true"><use href="#icon-map-pin"></use></svg>
-                    <span id="btn-restart-step-1-text" data-i18n="btnRestart">البدء من جديد وتغيير الموقع</span>
+                    <span id="btn-restart-step-1-text" data-i18n="btnRestart">تغيير الموقع</span>
                 </button>
 
                 <button type="button" class="btn btn-primary" id="btn-scan-another-bottom">
@@ -934,8 +962,8 @@
 
     <!-- الفوتر -->
     <footer class="app-footer" role="contentinfo">
-        <div class="footer-container">
-            <img src="static/assets/images/logo.png" alt="شعار مشروع EcoSort - جامعة كفر الشيخ" class="footer-logo-img" width="44" height="44" loading="lazy">
+        <div class="footer-container footer-inline">
+            <img src="static/assets/images/logo-icon.png" alt="" class="footer-logo-img" width="28" height="28" loading="lazy">
             <p id="app-footer-text">نظام <strong>EcoSort</strong> الذكي &copy; 2026 - جامعة كفر الشيخ | كلية الذكاء الاصطناعي</p>
         </div>
     </footer>

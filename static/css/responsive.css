@@ -338,8 +338,7 @@ button, input, select, textarea { font: inherit; }
    موبايل صغير ≤400px (iPhone SE، أجهزة أندرويد الصغيرة)
    ========================================================================== */
 @media (max-width: 400px) {
-    .brand-title-wrap h1 { font-size: 0.95rem; }
-    .brand-title-wrap h1 span { display: none; } /* "| جامعة كفر الشيخ" */
+    .brand-title-wrap h1 { font-size: 1.1rem; }
     .step-bubble { width: 30px; height: 30px; }
     .step-indicator .step-title { font-size: 0.7rem; }
     .kpi-mini-val { font-size: 1rem; }

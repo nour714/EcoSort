@@ -2213,18 +2213,214 @@ html[dir="ltr"] .step-check {
     gap: var(--space-4);
 }
 
+/* رأس بطاقة الفحص المنظم */
+.scanner-top-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    margin-bottom: 0.9rem;
+}
+
+.scanner-heading-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+}
+
+.scanner-kicker {
+    font-size: 1rem;
+    font-weight: 800;
+    color: #0f172a;
+    line-height: 1.25;
+}
+
+.scanner-subhint {
+    font-size: 0.78rem;
+    color: #475569;
+    font-weight: 500;
+}
+
 .badge-model-chip {
-    display: inline-block;
-    margin-inline-start: 0.35rem;
-    padding: 0.1rem 0.5rem;
+    display: inline-flex;
+    align-items: center;
+    padding: 0.25rem 0.65rem;
     border-radius: 9999px;
-    background: #047857;
-    color: #ffffff;
+    background: #ecfdf5;
+    border: 1px solid #a7f3d0;
+    color: #065f46;
     font-size: 0.72rem;
     font-weight: 800;
     letter-spacing: 0.01em;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
+}
+
+/* بطاقة الترحيب والانتظار المتوازنة */
+.awaiting-welcome-card {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 1rem;
+    padding: 1.35rem;
+    background: #ffffff;
+    border: 1px solid #dfe7e2;
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+}
+
+.awaiting-header-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.9rem;
+}
+
+.awaiting-welcome-card .awaiting-scan-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: #ecfdf5;
+    color: #047857;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.welcome-mini-steps {
+    list-style: none;
+    margin: 0;
+    padding: 0.85rem 0 0;
+    border-top: 1px solid #eef2f0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+}
+
+.welcome-mini-steps li {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #334155;
+}
+
+.mini-step-num {
+    width: 24px;
+    height: 24px;
+    border-radius: 9999px;
+    background: #f1f5f9;
+    color: #047857;
+    font-size: 0.74rem;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+/* شريط قرار خفيف عند الاختيار اليدوي */
+.decision-banner.decision-banner-compact {
+    padding: 0.55rem 0.9rem;
+    align-items: center;
+}
+
+.decision-banner.decision-banner-compact .decision-banner-icon {
+    width: 24px;
+    height: 24px;
+    font-size: 0.82rem;
+}
+
+.decision-banner.decision-banner-compact p:empty {
+    display: none;
+}
+
+/* تخطيط الأثر البيئي الكامل بدون ضغط عمودي */
+.ir-details-clean {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 0.9rem !important;
+}
+
+.impact-metrics-bar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.6rem;
+}
+
+.impact-metrics-bar #eco-kpi-energy {
+    grid-column: 1 / -1;
+    align-items: flex-start;
+    text-align: start;
+    min-height: auto;
+    padding: 0.65rem 0.9rem;
+    gap: 0.15rem;
+}
+
+.impact-metrics-bar #eco-kpi-energy .eco-kpi-val {
+    font-size: 0.88rem;
+    font-weight: 700;
+    line-height: 1.45;
+}
+
+@media (max-width: 480px) {
+    .impact-metrics-bar {
+        grid-template-columns: 1fr;
+    }
+}
+
+.metrics-disclaimer-line {
+    font-size: 0.72rem;
+    color: #475569;
+    line-height: 1.45;
+    margin: 0;
+    text-align: start;
+}
+
+/* رأس الخطوة الثانية المدمج والمنظم */
+.step2-compact-header {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    text-align: start !important;
+    gap: 1rem;
+    padding: 1.15rem 1.35rem !important;
+    flex-wrap: wrap;
+}
+
+.step2-header-copy {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    min-width: 0;
+    flex: 1;
+}
+
+.hero-icon-sm {
+    width: 46px !important;
+    height: 46px !important;
+    margin: 0 !important;
+    flex-shrink: 0;
+}
+
+.step2-compact-header .step-hero-title {
+    font-size: 1.25rem;
+    margin: 0 0 0.2rem;
+}
+
+.step2-compact-header .step-hero-desc {
+    font-size: 0.84rem;
+    margin: 0;
+    max-width: 560px;
+}
+
+/* شبكة كليات 3 أعمدة على الديسكتوب لمنع قص النصوص */
+@media (min-width: 960px) {
+    .location-cards-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    }
 }
 
 /* Aspect-ratio reservation on camera/dropzone to avoid CLS */
@@ -2654,72 +2850,88 @@ html[dir="ltr"] .step-check {
 }
 
 
-/* ==================== شبكة الاختيار السريع للخامات (Manual Material Picker) ==================== */
-.manual-material-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.55rem;
-}
-
-@media (max-width: 359px) {
-    .manual-material-grid {
-        grid-template-columns: 1fr;
-    }
-}
-
-.manual-material-card {
+/* ==================== الاختيار السريع المختصر للخامات (6 Chips + Compact Select) ==================== */
+.manual-quick-header {
     display: flex;
     align-items: center;
-    gap: 0.6rem;
-    padding: 0.65rem 0.75rem;
-    min-height: 52px;
-    background: var(--color-surface, #ffffff);
-    border: 1.5px solid #dfe7e2;
-    border-radius: var(--radius-md, 0.75rem);
-    text-align: start;
-    cursor: pointer;
-    transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease, transform 0.15s ease;
-    font: inherit;
-    color: var(--color-text, #0f172a);
+    justify-content: space-between;
+    gap: 0.65rem;
+    flex-wrap: wrap;
 }
 
-.manual-material-card:hover {
-    border-color: var(--color-primary, #047857);
-    background: #f8fcf9;
-    transform: translateY(-1px);
-}
-
-.manual-material-card.selected {
-    border-color: var(--color-primary, #047857);
-    background: #ecfdf5;
-    box-shadow: 0 0 0 3px rgba(4, 120, 87, 0.14);
-}
-
-.manual-material-dot {
-    width: 12px;
-    height: 12px;
-    border-radius: 9999px;
-    flex-shrink: 0;
-    box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.15);
-}
-
-.manual-material-meta {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-}
-
-.manual-material-meta strong {
+.manual-quick-label {
     font-size: 0.78rem;
     font-weight: 700;
-    line-height: 1.3;
+    color: #334155;
+}
+
+.manual-select-compact {
+    width: auto;
+    min-width: 155px;
+    max-width: 220px;
+    min-height: 44px;
+    padding: 0.45rem 0.7rem;
+    font-size: 0.78rem;
+    border-radius: 0.6rem;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
     color: #0f172a;
 }
 
-.manual-material-meta small {
-    font-size: 0.7rem;
-    color: #475569;
-    line-height: 1.25;
+.manual-material-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+}
+
+@media (max-width: 480px) {
+    .manual-material-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+.manual-material-chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    padding: 0.5rem 0.65rem;
+    min-height: 44px;
+    background: #ffffff;
+    border: 1.5px solid #dfe7e2;
+    border-radius: 0.7rem;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+    font: inherit;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: #0f172a;
+    white-space: nowrap;
+}
+
+.manual-material-chip:hover {
+    border-color: var(--color-primary, #047857);
+    background: #f8fcf9;
+}
+
+.manual-material-chip.selected {
+    border-color: var(--color-primary, #047857);
+    background: #ecfdf5;
+    color: #065f46;
+    box-shadow: 0 0 0 3px rgba(4, 120, 87, 0.13);
+}
+
+.manual-material-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 9999px;
+    flex-shrink: 0;
+    box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.18);
+}
+
+.manual-chip-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .manual-quick-section {

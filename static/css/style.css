@@ -509,10 +509,61 @@ body {
     background: var(--primary-500);
 }
 
+/* شريط التقدم المدمج لشاشات الموبايل فقط */
+.mobile-step-bar {
+    display: none;
+    flex-direction: column;
+    gap: 0.35rem;
+    max-width: 1180px;
+    margin: 0.45rem auto 0;
+    padding: 0.45rem 0.9rem;
+    background: rgba(255, 255, 255, 0.92);
+    border: 1px solid #dfe7e2;
+    border-radius: var(--radius-md);
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+
 @media (max-width: 860px) {
     .header-stepper {
         display: none;
     }
+    .mobile-step-bar {
+        display: flex;
+    }
+}
+
+.mobile-step-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.74rem;
+}
+
+.mobile-step-counter {
+    font-weight: 800;
+    color: var(--color-primary);
+}
+
+.mobile-step-name {
+    font-weight: 700;
+    color: var(--slate-700);
+}
+
+.mobile-step-segments {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.35rem;
+}
+
+.mobile-seg {
+    height: 4px;
+    border-radius: 9999px;
+    background: #e2e8f0;
+    transition: background-color 0.25s ease;
+}
+
+.mobile-seg.active {
+    background: var(--color-primary);
 }
 
 @media (max-width: 640px) {
@@ -596,20 +647,20 @@ body {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 0.65rem;
-    max-width: 800px;
+    gap: 0.5rem;
+    max-width: 1180px;
     margin-inline: auto;
 }
 
-.footer-logo-img {
-    width: 44px;
-    height: 44px;
-    object-fit: contain;
-    opacity: 0.88;
-    transition: opacity var(--transition-fast), transform var(--transition-fast);
+.footer-container.footer-inline {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 0.6rem;
 }
 
-.footer-logo-img:hover {
-    opacity: 1;
-    transform: scale(1.06);
+.footer-logo-img {
+    width: 28px;
+    height: 28px;
+    object-fit: contain;
+    opacity: 0.9;
 }

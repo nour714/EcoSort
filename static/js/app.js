@@ -196,6 +196,22 @@ class EcoSortApp {
             }
         }
 
+        // تحديث شريط التقدم المدمج للموبايل
+        const isEnStep = this.currentLang === 'en';
+        const mobileCounter = document.getElementById('mobile-step-counter');
+        const mobileName = document.getElementById('mobile-step-name');
+        const stepTitleMap = {
+            1: isEnStep ? 'Scan & Classify' : 'الفحص والتصنيف',
+            2: isEnStep ? 'Campus Location' : 'الموقع في الحرم',
+            3: isEnStep ? 'Route & Bin' : 'المسار والحاوية'
+        };
+        if (mobileCounter) mobileCounter.textContent = isEnStep ? `Step ${stepNumber} of 3` : `الخطوة ${stepNumber} من 3`;
+        if (mobileName) mobileName.textContent = stepTitleMap[stepNumber] || '';
+        for (let s = 1; s <= 3; s++) {
+            const seg = document.getElementById(`mobile-seg-${s}`);
+            if (seg) seg.classList.toggle('active', s <= stepNumber);
+        }
+
         // تحديث خطوط الربط بين الخطوات
         const line1 = document.getElementById('stepper-line-1');
         const line2 = document.getElementById('stepper-line-2');
@@ -576,7 +592,7 @@ class EcoSortApp {
         }
 
         const btnRestartStep1 = document.getElementById('btn-restart-step-1');
-        if (btnRestartStep1) btnRestartStep1.addEventListener('click', handleRescan);
+        if (btnRestartStep1) btnRestartStep1.addEventListener('click', () => this.goToStep(2));
 
         const btnScanAnotherBottom = document.getElementById('btn-scan-another-bottom');
         if (btnScanAnotherBottom) btnScanAnotherBottom.addEventListener('click', handleRescan);
@@ -825,33 +841,37 @@ class EcoSortApp {
         const isEn = this.currentLang === 'en';
         grid.innerHTML = '';
 
-        db.forEach((item) => {
+        // عرض الـ 6 خامات الأساسية بشكل مختصر ومنظم (وباقي الخامات المتخصصة في القائمة المنسدلة)
+        const quickPicks = [
+            { id: 'generic_plastic', labelAr: 'بلاستيك', labelEn: 'Plastic' },
+            { id: 'cardboard_box', labelAr: 'كرتون', labelEn: 'Cardboard' },
+            { id: 'paper_sheet', labelAr: 'ورق', labelEn: 'Paper' },
+            { id: 'glass_bottle', labelAr: 'زجاج', labelEn: 'Glass' },
+            { id: 'alu_can', labelAr: 'معدن', labelEn: 'Metal' },
+            { id: 'mixed_trash', labelAr: 'مخلفات عامة', labelEn: 'Trash' },
+        ];
+
+        quickPicks.forEach((pick) => {
+            const item = db.find((w) => w.id === pick.id);
+            if (!item) return;
+
+            const isSelected = Boolean(this.currentWasteItem && this.currentWasteItem.id === item.id);
             const btn = document.createElement('button');
             btn.type = 'button';
-            btn.className = `manual-material-card${this.currentWasteItem && this.currentWasteItem.id === item.id ? ' selected' : ''}`;
+            btn.className = `manual-material-chip${isSelected ? ' selected' : ''}`;
             btn.setAttribute('data-waste-id', item.id);
-            btn.setAttribute('aria-pressed', this.currentWasteItem && this.currentWasteItem.id === item.id ? 'true' : 'false');
-
-            const name = isEn ? (item.nameEn || item.name) : item.name;
-            const binLabel = isEn ? (item.binColorNameEn || item.binColorName) : item.binColorName;
+            btn.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
 
             const dot = document.createElement('span');
             dot.className = 'manual-material-dot';
-            dot.style.backgroundColor = item.binColorHex || '#10b981';
+            dot.style.backgroundColor = item.binColorHex || '#047857';
 
-            const labelWrap = document.createElement('span');
-            labelWrap.className = 'manual-material-meta';
+            const label = document.createElement('span');
+            label.className = 'manual-chip-text';
+            label.textContent = isEn ? pick.labelEn : pick.labelAr;
 
-            const title = document.createElement('strong');
-            title.textContent = name;
-
-            const sub = document.createElement('small');
-            sub.textContent = binLabel || '';
-
-            labelWrap.appendChild(title);
-            labelWrap.appendChild(sub);
             btn.appendChild(dot);
-            btn.appendChild(labelWrap);
+            btn.appendChild(label);
 
             btn.addEventListener('click', () => {
                 this.selectWasteItem(item.id);
@@ -880,7 +900,7 @@ class EcoSortApp {
         if (resultCard) resultCard.classList.add('hidden');
         if (btnGoRoute) btnGoRoute.disabled = true;
 
-        document.querySelectorAll('.manual-material-card').forEach((card) => {
+        document.querySelectorAll('.manual-material-chip').forEach((card) => {
             card.classList.remove('selected');
             card.setAttribute('aria-pressed', 'false');
         });
@@ -1028,7 +1048,7 @@ class EcoSortApp {
             manualSelect.value = '';
             manualSelect.classList.remove('highlight-pulse');
         }
-        document.querySelectorAll('.manual-material-card').forEach((card) => {
+        document.querySelectorAll('.manual-material-chip').forEach((card) => {
             card.classList.remove('selected');
             card.setAttribute('aria-pressed', 'false');
         });
@@ -1186,7 +1206,7 @@ class EcoSortApp {
         if (manualSelect && detection.item.id) {
             manualSelect.value = detection.item.id;
         }
-        document.querySelectorAll('.manual-material-card').forEach((card) => {
+        document.querySelectorAll('.manual-material-chip').forEach((card) => {
             const isMatch = card.getAttribute('data-waste-id') === detection.item.id;
             card.classList.toggle('selected', isMatch);
             card.setAttribute('aria-pressed', isMatch ? 'true' : 'false');
@@ -1309,25 +1329,35 @@ class EcoSortApp {
         const irDetailsSplit = document.querySelector('.ir-details-split');
 
         if (decisionBanner) {
-            decisionBanner.classList.remove('hidden', 'decision-banner-confident', 'decision-banner-uncertain', 'decision-banner-rejected');
+            decisionBanner.classList.remove('hidden', 'decision-banner-confident', 'decision-banner-uncertain', 'decision-banner-rejected', 'decision-banner-compact');
             if (manualSelect) manualSelect.classList.remove('highlight-pulse');
 
-            if (detection.isPreset || detection.decision === 'confident') {
+            if (detection.isPreset) {
+                // اختيار يدوي: إظهار شريط خفيف جداً بدون فقرات زائدة
+                decisionBanner.classList.add('decision-banner-confident', 'decision-banner-compact');
+                if (decisionIcon) decisionIcon.textContent = '✓';
+                if (decisionTitle) decisionTitle.textContent = isEn ? 'Selected from catalog' : 'تم الاختيار من الدليل';
+                if (decisionDesc) decisionDesc.textContent = '';
+                if (bannerActions) bannerActions.classList.add('hidden');
+                if (photoAdviceBox) photoAdviceBox.classList.add('hidden');
+                if (candidateContainer) candidateContainer.classList.add('hidden');
+
+                if (detectionTopRow) detectionTopRow.classList.remove('hidden');
+                if (textureBox) textureBox.classList.remove('hidden');
+                if (irDetailsSplit) irDetailsSplit.classList.remove('hidden');
+                if (btnGoRoute) btnGoRoute.disabled = false;
+            } else if (detection.decision === 'confident') {
                 decisionBanner.classList.add('decision-banner-confident');
-                if (decisionIcon) decisionIcon.textContent = detection.isPreset ? '📋' : (detection.isUserConfirmed ? '👌' : '✅');
+                if (decisionIcon) decisionIcon.textContent = detection.isUserConfirmed ? '✓' : '✓';
                 if (decisionTitle) {
-                    decisionTitle.textContent = detection.isPreset
-                        ? (isEn ? 'Manual Material Selection' : 'تم اختيار الخامة يدوياً')
-                        : (detection.isUserConfirmed
-                            ? (isEn ? 'User-Confirmed Classification' : 'تصنيف مؤكد باختيارك')
-                            : (t.decisionConfidentTitle || 'تصنيف مؤكد عبر VGG16'));
+                    decisionTitle.textContent = detection.isUserConfirmed
+                        ? (isEn ? 'User-Confirmed Classification' : 'تصنيف مؤكد باختيارك')
+                        : (t.decisionConfidentTitle || 'تصنيف مؤكد عبر VGG16');
                 }
                 if (decisionDesc) {
-                    decisionDesc.textContent = detection.isPreset
-                        ? (isEn ? 'Selected directly from the EcoSort waste catalog.' : 'تم اختيار هذه الخامة مباشرة من دليل مخلفات الحرم الجامعي.')
-                        : (detection.isUserConfirmed
-                            ? (isEn ? 'You confirmed this material from candidates; routing updated.' : 'تم تأكيد هذه الخامة من بين الترشيحات وتحديث بيانات التوجيه.')
-                            : (t.decisionConfidentDesc || 'تم التعرف على نوع الخامة بنسبة ثقة عالية وهامش أمان كافٍ.'));
+                    decisionDesc.textContent = detection.isUserConfirmed
+                        ? (isEn ? 'Material confirmed; recycling guide and route updated.' : 'تم تأكيد الخامة وتحديث دليل التدوير وأقرب حاوية.')
+                        : (t.decisionConfidentDesc || 'تم التعرف على نوع الخامة بنسبة ثقة عالية.');
                 }
                 if (bannerActions) bannerActions.classList.add('hidden');
                 if (photoAdviceBox) photoAdviceBox.classList.add('hidden');
@@ -2214,10 +2244,30 @@ class EcoSortApp {
         if (step2Title) step2Title.textContent = t.step2HeroTitle || (isRtl ? 'أين موقعك الحالي داخل الحرم؟' : 'Where are you currently on campus?');
         if (step2Subtitle) step2Subtitle.textContent = t.step1Subtitle || (isRtl ? 'اختر كليتك أو وجهتك الحالية:' : 'Select your college or landmark:');
         if (cvBadgeText) {
-            cvBadgeText.innerHTML = this.currentLang === 'en'
-                ? 'AI Vision &amp; Deep Learning <bdi dir="ltr" class="badge-model-chip">VGG16 · 89.04%</bdi>'
-                : 'التعرف البصري والذكاء الاصطناعي <bdi dir="ltr" class="badge-model-chip">VGG16 · 89.04%</bdi>';
+            cvBadgeText.textContent = this.currentLang === 'en' ? 'Smart Waste Scanner' : 'فحص المخلفات بالذكاء الاصطناعي';
         }
+        const cvHeaderSub = document.getElementById('cv-header-sub');
+        if (cvHeaderSub) {
+            cvHeaderSub.textContent = this.currentLang === 'en'
+                ? 'Capture or upload a photo to identify the right bin'
+                : 'صوّر القطعة أو ارفع صورة لتحديد الحاوية المناسبة';
+        }
+        const wStep1 = document.getElementById('welcome-step-1');
+        const wStep2 = document.getElementById('welcome-step-2');
+        const wStep3 = document.getElementById('welcome-step-3');
+        if (wStep1) wStep1.textContent = this.currentLang === 'en' ? 'Capture a photo or pick a material directly' : 'صوّر المخلفات أو اختر نوع الخامة مباشرة';
+        if (wStep2) wStep2.textContent = this.currentLang === 'en' ? 'Review recycling steps and environmental impact' : 'راجع خطوات التجهيز للتدوير والأثر البيئي';
+        if (wStep3) wStep3.textContent = this.currentLang === 'en' ? 'Follow the shortest route to the nearest free bin' : 'اتبع أقصر مسار لأقرب حاوية متاحة بالحرم';
+
+        const mobileCounter = document.getElementById('mobile-step-counter');
+        const mobileName = document.getElementById('mobile-step-name');
+        const mStepTitles = {
+            1: this.currentLang === 'en' ? 'Scan & Classify' : 'الفحص والتصنيف',
+            2: this.currentLang === 'en' ? 'Campus Location' : 'الموقع في الحرم',
+            3: this.currentLang === 'en' ? 'Route & Bin' : 'المسار والحاوية'
+        };
+        if (mobileCounter) mobileCounter.textContent = this.currentLang === 'en' ? `Step ${this.currentStep} of 3` : `الخطوة ${this.currentStep} من 3`;
+        if (mobileName) mobileName.textContent = mStepTitles[this.currentStep] || '';
         const stepperNav = document.getElementById('wizard-stepper-nav');
         if (stepperNav) stepperNav.setAttribute('aria-label', isRtl ? 'خطوات الفرز والتوجيه' : 'Sorting and navigation steps');
         const langBtn = document.getElementById('lang-toggle-btn');
@@ -2247,8 +2297,8 @@ class EcoSortApp {
         if (btnReuploadText) btnReuploadText.textContent = t.btnReupload;
         if (btnCancelScanText) btnCancelScanText.textContent = t.btnCancelScan;
         if (btnCancelScan) btnCancelScan.title = t.btnCancelScanTitle || t.btnCancelScan;
-        if (awaitingTitle) awaitingTitle.textContent = this.currentLang === 'en' ? 'Waiting for photo or material selection' : 'في انتظار التقاط أو رفع صورة للمخلفات';
-        if (awaitingDesc) awaitingDesc.textContent = this.currentLang === 'en' ? 'Capture or upload a waste photo to classify with VGG16 and inspect 377 CV features, or pick a material manually.' : 'التقط صورة بكاميرا جهازك أو ارفع صورة لفحصها عبر موديل VGG16 ومختبر الرؤية الكلاسيكية (377 ميزة)، أو اختر الخامة يدوياً.';
+        if (awaitingTitle) awaitingTitle.textContent = this.currentLang === 'en' ? 'Start by Scanning or Picking an Item' : 'ابدأ بفحص أو اختيار المخلفات';
+        if (awaitingDesc) awaitingDesc.textContent = this.currentLang === 'en' ? 'Capture or upload a photo for VGG16 classification, or pick a material manually.' : 'التقط صورة أو ارفعها لفحصها بـ VGG16، أو اختر الخامة يدوياً من القائمة.';
         if (inspectionResultTitle) inspectionResultTitle.textContent = t.resultTitle;
         if (inspectionResultSubtitle) inspectionResultSubtitle.textContent = t.resultSubtitle;
         if (btnBannerRetryText) btnBannerRetryText.textContent = t.btnRetryScan;
@@ -2356,7 +2406,7 @@ class EcoSortApp {
         if (mergeSortSubtitle) mergeSortSubtitle.innerHTML = t.mergeSortSubheading;
         if (mergeSortBadge) mergeSortBadge.textContent = t.mergeSortBadge;
         if (btnBackStep2Text) btnBackStep2Text.textContent = t.btnBackStep2;
-        if (btnRestartStep1Text) btnRestartStep1Text.textContent = t.btnRestart;
+        if (btnRestartStep1Text) btnRestartStep1Text.textContent = isRtl ? 'تغيير الموقع' : 'Change Location';
 
         // Modal نصوص النافذة
         const modalSubtitle = document.getElementById('modal-node-subtitle');
