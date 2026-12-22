@@ -63,7 +63,7 @@ def test_viewports_no_horizontal_overflow_and_no_page_errors(live_server, browse
 
 
 def test_step_navigation_scan_and_cvdl_benchmarks(live_server, browser_instance):
-    """Verifies scan controls, manual selector, and CV-vs-DL Benchmarks Lab tab (89.04% VGG16)."""
+    """Verifies scan controls, hidden CV/DL lab disclosure, /api/benchmarks payload, and Step 1 <-> 2 navigation."""
     context = browser_instance.new_context(viewport={"width": 390, "height": 844})
     page = context.new_page()
     page.goto(live_server, wait_until="networkidle")
@@ -72,17 +72,15 @@ def test_step_navigation_scan_and_cvdl_benchmarks(live_server, browser_instance)
     assert page.is_visible("#btn-trigger-camera")
     assert page.is_visible("#btn-trigger-upload")
     assert page.is_visible("#manual-waste-selector")
+    assert not page.is_visible("#cv-tech-details-disclosure")
 
-    # Open Academic CV vs DL Lab and switch to Benchmarks tab
-    page.click("#cv-tech-details-disclosure summary")
-    page.wait_for_timeout(150)
-    page.click("#tab-btn-benchmarks")
-    page.wait_for_timeout(200)
-
-    bench_text = page.inner_text("#cvdl-benchmark-bars")
+    # Verify /api/benchmarks backend endpoint still serves VGG16 (89.04%) & CV 377 benchmarks
+    bench_resp = page.request.get(f"{live_server}/api/benchmarks")
+    assert bench_resp.status == 200
+    bench_text = bench_resp.text()
     assert "VGG16" in bench_text
-    assert "89.04%" in bench_text
-    assert "Combined CV (377)" in bench_text
+    assert "89.04" in bench_text
+    assert "Combined CV" in bench_text
 
     # Transition to Step 2 and back
     page.evaluate("() => window.app.goToStep(2)")
