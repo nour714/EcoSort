@@ -2255,7 +2255,7 @@ class EcoSortApp {
         const wStep1 = document.getElementById('welcome-step-1');
         const wStep2 = document.getElementById('welcome-step-2');
         const wStep3 = document.getElementById('welcome-step-3');
-        if (wStep1) wStep1.textContent = this.currentLang === 'en' ? 'Capture a photo or pick a material directly' : 'صوّر المخلفات أو اختر نوع الخامة مباشرة';
+        if (wStep1) wStep1.textContent = this.currentLang === 'en' ? 'Capture a photo or upload one from your device' : 'صوّر المخلفات بالكاميرا أو ارفع صورة من جهازك';
         if (wStep2) wStep2.textContent = this.currentLang === 'en' ? 'Review recycling steps and environmental impact' : 'راجع خطوات التجهيز للتدوير والأثر البيئي';
         if (wStep3) wStep3.textContent = this.currentLang === 'en' ? 'Follow the shortest route to the nearest free bin' : 'اتبع أقصر مسار لأقرب حاوية متاحة بالحرم';
 
@@ -2297,8 +2297,8 @@ class EcoSortApp {
         if (btnReuploadText) btnReuploadText.textContent = t.btnReupload;
         if (btnCancelScanText) btnCancelScanText.textContent = t.btnCancelScan;
         if (btnCancelScan) btnCancelScan.title = t.btnCancelScanTitle || t.btnCancelScan;
-        if (awaitingTitle) awaitingTitle.textContent = this.currentLang === 'en' ? 'Start by Scanning or Picking an Item' : 'ابدأ بفحص أو اختيار المخلفات';
-        if (awaitingDesc) awaitingDesc.textContent = this.currentLang === 'en' ? 'Capture or upload a photo for VGG16 classification, or pick a material manually.' : 'التقط صورة أو ارفعها لفحصها بـ VGG16، أو اختر الخامة يدوياً من القائمة.';
+        if (awaitingTitle) awaitingTitle.textContent = this.currentLang === 'en' ? 'Start Scanning Waste' : 'ابدأ بفحص المخلفات';
+        if (awaitingDesc) awaitingDesc.textContent = this.currentLang === 'en' ? 'Capture or upload a photo to identify the material and find the nearest campus bin.' : 'التقط صورة بالكاميرا أو ارفع صورة من جهازك لتحديد الخامة وأقرب حاوية متاحة داخل الحرم.';
         if (inspectionResultTitle) inspectionResultTitle.textContent = t.resultTitle;
         if (inspectionResultSubtitle) inspectionResultSubtitle.textContent = t.resultSubtitle;
         if (btnBannerRetryText) btnBannerRetryText.textContent = t.btnRetryScan;

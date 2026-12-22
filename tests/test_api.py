@@ -97,7 +97,7 @@ def test_index_renders_vision_and_cvdl_lab(client):
     assert b'EcoSort' in res.data
     assert b'vision-module.js' in res.data
     assert b'cv-dl-lab.js' in res.data
-    assert b'manual-waste-selector' in res.data
+    assert b'cv-dropzone' in res.data
 
 
 def test_security_headers(client):

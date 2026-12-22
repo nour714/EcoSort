@@ -71,7 +71,8 @@ def test_step_navigation_scan_and_cvdl_benchmarks(live_server, browser_instance)
     assert page.is_visible("#wizard-step-1")
     assert page.is_visible("#btn-trigger-camera")
     assert page.is_visible("#btn-trigger-upload")
-    assert page.is_visible("#manual-waste-selector")
+    assert page.is_visible("#cv-dropzone")
+    assert page.locator("#manual-waste-selector").count() == 0
     assert not page.is_visible("#cv-tech-details-disclosure")
 
     # Verify /api/benchmarks backend endpoint still serves VGG16 (89.04%) & CV 377 benchmarks
@@ -98,8 +99,17 @@ def test_decision_gating_confident_uncertain_rejected(live_server, browser_insta
     page = context.new_page()
     page.goto(live_server, wait_until="networkidle")
 
-    # 1. Manual preset -> confident
-    page.select_option("#manual-waste-selector", "pet_bottle")
+    # 1. Confident classification -> result card visible & Next enabled
+    page.evaluate("""() => {
+        window.app.handleWasteDetected({
+            decision: 'confident',
+            confidence: 92.4,
+            isPreset: false,
+            item: window.WASTE_DATABASE.find(w => w.id === 'pet_bottle'),
+            qualityWarnings: [],
+            topK: [{ materialId: 'pet_bottle', materialNameAr: 'بلاستيك', materialNameEn: 'Plastic', confidence: 92.4 }]
+        });
+    }""")
     page.wait_for_timeout(200)
     assert page.is_visible("#card-inspection-result")
     assert page.is_enabled("#btn-go-to-route")
@@ -150,7 +160,16 @@ def test_location_picker_and_route_summary(live_server, browser_instance):
     page = context.new_page()
     page.goto(live_server, wait_until="networkidle")
 
-    page.select_option("#manual-waste-selector", "pet_bottle")
+    page.evaluate("""() => {
+        window.app.handleWasteDetected({
+            decision: 'confident',
+            confidence: 92.4,
+            isPreset: false,
+            item: window.WASTE_DATABASE.find(w => w.id === 'pet_bottle'),
+            qualityWarnings: [],
+            topK: []
+        });
+    }""")
     page.wait_for_timeout(150)
     page.click("#btn-go-to-route")
     page.wait_for_timeout(250)
